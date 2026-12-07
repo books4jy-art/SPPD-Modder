@@ -97,8 +97,12 @@ function render() {
   renderWallet();
   const view = document.getElementById("view");
   if (!P()) { view.replaceChildren(el("div", { class: "panel" }, "No player. Create one under Sandbox settings.")); return; }
-  const tabs = { collection: viewCollection, decks: viewDecks, battle: viewBattle, energy: viewEnergy, settings: viewSettings, access: viewAccess };
-  view.replaceChildren(...[].concat(tabs[S.tab]()));
+  const tabs = { collection: viewCollection, decks: viewDecks, battle: viewBattle, energy: viewEnergy, settings: viewSettings, access: viewAccess, data: viewData };
+  const notices = (v.notices || []).length
+    ? el("div", { class: "notice" }, v.notices.map(n => el("p", {}, n)),
+        el("button", { onclick: () => act("notices.clear", {}) }, "Dismiss"))
+    : null;
+  view.replaceChildren(...[notices, ...[].concat((tabs[S.tab] || viewCollection)())].filter(Boolean));
 }
 
 function renderWallet() {
@@ -135,13 +139,16 @@ function cardTile(card, opts = {}) {
   if (!own && !opts.ignoreLock) cls.push("locked");
   if (opts.inDeck) cls.push("in-deck");
   if (opts.disabled) cls.push("disabled");
+  if (card.collectible === false) cls.push("summon");
+  const unsure = card.uncertain || [];
   return el("button", { class: cls.join(" "), onclick: opts.onclick || (() => openCard(card)), title: card.effect || card.name },
     el("span", { class: "band", style: { background: themeColor(card.theme) } }),
     el("span", { class: "cost" }, card.cost ?? "?"),
     el("span", { class: "gem " + card.rarity, title: card.rarity }),
+    unsure.length ? el("span", { class: "unsure", title: "Unconfirmed on the wiki: " + unsure.join(", ") }, "?") : null,
     el("span", { class: "name" }, card.name),
     el("span", { class: "meta" }, `${card.class || "?"} · ${card.theme}`),
-    el("span", { class: "lvl" }, el("span", {}, own ? `Lv ${own.level}/${card.max_level}` : "Locked"),
+    el("span", { class: "lvl" }, el("span", {}, card.collectible === false ? "Summon" : own ? `Lv ${own.level}/${card.max_level}` : "Locked"),
       own ? el("span", { title: "copies" }, `×${own.copies}`) : null));
 }
 
@@ -150,7 +157,9 @@ function filteredCards() {
   const f = S.filter;
   return S.catalog.filter(c =>
     (!f.theme || c.theme === f.theme) && (!f.rarity || c.rarity === f.rarity) &&
-    (f.owned === "all" || (f.owned === "owned") === !!owned(c.card_id)) &&
+    (f.owned === "summons" ? c.collectible === false
+      : c.collectible !== false && (f.owned === "all" || (f.owned === "owned") === !!owned(c.card_id))) &&
+    (!f.unsure || (c.uncertain || []).length > 0) &&
     (!f.text || c.name.toLowerCase().includes(f.text.toLowerCase())));
 }
 
@@ -164,7 +173,9 @@ function filterBar(onchange) {
     el("select", { onchange: e => { f.rarity = e.target.value; onchange(); } },
       ["", "Common", "Rare", "Epic", "Legendary"].map(r => el("option", { value: r, selected: f.rarity === r }, r || "Any rarity"))),
     el("select", { onchange: e => { f.owned = e.target.value; onchange(); } },
-      [["all", "All cards"], ["owned", "Unlocked"], ["locked", "Locked"]].map(([v, t]) => el("option", { value: v, selected: f.owned === v }, t))),
+      [["all", "All cards"], ["owned", "Unlocked"], ["locked", "Locked"], ["summons", "Summoned units"]].map(([v, t]) => el("option", { value: v, selected: f.owned === v }, t))),
+    el("label", { class: "chip", title: "Cards with fields the wiki leaves empty or TBA" },
+      el("input", { type: "checkbox", checked: !!f.unsure, onchange: e => { f.unsure = e.target.checked; onchange(); } }), " Unconfirmed only"),
     el("input", { type: "search", placeholder: "Search", value: f.text, oninput: e => { f.text = e.target.value; onchange(true); } }));
 }
 
@@ -173,7 +184,8 @@ function viewCollection() {
   const grid = el("div", { class: "grid" });
   const fill = () => grid.replaceChildren(...filteredCards().map(c => cardTile(c)));
   fill();
-  return el("div", { class: "panel" }, el("h2", {}, `Collection · ${unlocked}/${S.catalog.length} unlocked`),
+  const collectible = S.catalog.filter(c => c.collectible !== false).length;
+  return el("div", { class: "panel" }, el("h2", {}, `Collection · ${unlocked}/${collectible} unlocked`),
     filterBar(soft => (soft ? fill() : render())), grid);
 }
 
@@ -185,16 +197,22 @@ function openCard(card) {
   const level = el("input", { type: "number", min: 1, max: card.max_level, value: own ? own.level : 1, style: { width: "60px" } });
   const copies = el("input", { type: "number", min: 0, value: own ? own.copies : 1, style: { width: "70px" } });
   const after = async (p) => { if (await p) { d.close(); } };
+  const unsure = new Set(card.uncertain || []);
+  const fact = (field, value) => unsure.has(field)
+    ? el("dd", {}, value ?? "unknown", " ", el("span", { class: "unsure-text" }, "(unconfirmed)")) : el("dd", {}, value ?? "unknown");
   document.getElementById("card-detail").replaceChildren(
     el("div", { class: "panel" },
       el("h2", { style: { background: themeColor(card.theme) } }, card.name),
       el("dl", { class: "facts" },
-        el("dt", {}, "Theme"), el("dd", {}, card.theme), el("dt", {}, "Class"), el("dd", {}, card.class || "unknown"),
-        el("dt", {}, "Rarity"), el("dd", {}, card.rarity), el("dt", {}, "Energy cost"), el("dd", {}, card.cost ?? "unknown"),
-        el("dt", {}, "Unlocked at rank"), el("dd", {}, card.unlocked_at_rank ?? "unknown"),
+        el("dt", {}, "Theme"), el("dd", {}, card.theme), el("dt", {}, "Class"), fact("class", card.class || null),
+        el("dt", {}, "Rarity"), fact("rarity", card.rarity), el("dt", {}, "Energy cost"), fact("cost", card.cost),
+        el("dt", {}, "Unlocked at rank"), fact("unlocked_at_rank", card.unlocked_at_rank),
+        el("dt", {}, "Max level"), el("dd", {}, card.max_level, " ", el("span", { class: "muted" }, "(sandbox setting, assumed)")),
         el("dt", {}, "Effect"), el("dd", {}, card.effect || "—"),
         el("dt", {}, "Source"), el("dd", {}, el("a", { href: card.source, target: "_blank", rel: "noopener" }, "fan wiki"))),
-      own
+      card.collectible === false
+        ? el("p", { class: "notice" }, "A summoned unit: other cards create it during a battle. It cannot be collected or put in a deck.")
+        : own
         ? [el("div", { class: "row" }, "Level", level, "Copies", copies,
               el("button", { class: "primary", onclick: () => after(act("card.set", { card_id: card.card_id, level: +level.value, copies: +copies.value }, "Saved")) }, "Save")),
            el("div", { class: "row" },
@@ -328,7 +346,9 @@ function viewEnergy() {
     el("div", { class: "panel" }, el("h2", {}, "Energy settings"),
       el("p", { class: "muted" }, "The same values Energy Lab changes. In the sandbox they are battle energy: what a battle starts with, the capacity, and seconds per energy point. A running battle changes at once."),
       el("div", { class: "form-grid" },
-        el("label", {}, "Starting energy", inputs.current), el("label", {}, "Capacity", inputs.max), el("label", {}, "Seconds per point", inputs.regen_seconds)),
+        el("label", {}, el("span", {}, "Starting energy ", tag("energy_start")), inputs.current),
+        el("label", {}, el("span", {}, "Capacity ", tag("energy_max")), inputs.max),
+        el("label", {}, el("span", {}, "Seconds per point ", tag("energy_regen")), inputs.regen_seconds)),
       el("div", { class: "row" }, el("button", { class: "primary", onclick: () => act("energy.set",
         { current: +inputs.current.value, max: +inputs.max.value, regen_seconds: +inputs.regen_seconds.value }, "Energy saved") }, "Save energy"))),
     el("div", { class: "panel" }, el("h2", {}, "Development rules"),
@@ -363,14 +383,16 @@ function viewSettings() {
   return [
     el("div", { class: "panel" }, el("h2", {}, "Game rules"),
       el("div", { class: "form-grid" },
-        el("label", {}, "Maximum card level (assumption)", general.max_card_level), el("label", {}, "Cards per deck", general.deck_size),
-        el("label", {}, "Themes per deck (+ Neutral)", general.max_themes), el("label", {}, "Cards in hand", general.hand_size),
+        el("label", {}, el("span", {}, "Maximum card level ", tag("max_level")), general.max_card_level),
+        el("label", {}, el("span", {}, "Cards per deck ", tag("deck_size")), general.deck_size),
+        el("label", {}, el("span", {}, "Themes per deck (+ Neutral) ", tag("deck_themes")), general.max_themes),
+        el("label", {}, el("span", {}, "Cards in hand ", tag("hand_size")), general.hand_size),
         el("label", {}, "Check deck rules", enforce))),
-    el("div", { class: "panel" }, el("h2", {}, "Currencies"),
+    el("div", { class: "panel" }, el("h2", {}, "Currencies"), " ", tag("starting_balances"),
       el("p", { class: "muted" }, "Starting balances apply to new or reset players. A limit refuses any balance above it (0 = no limit), including changes from Test Resources."),
       el("table", { class: "simple" }, el("tr", {}, el("th", {}, "Resource"), el("th", {}, "Starting balance"), el("th", {}, "Limit")),
         types.map(r => el("tr", {}, el("td", {}, label(r)), el("td", {}, start[r]), el("td", {}, caps[r]))))),
-    el("div", { class: "panel" }, el("h2", {}, "Upgrade costs (placeholders)"),
+    el("div", { class: "panel" }, el("h2", {}, "Upgrade costs (placeholders)"), " ", tag("upgrade_costs"),
       el("p", { class: "muted" }, "Per level: cost × the card's current level. Materials are taken from the card's theme. The real game's costs are not known."),
       el("table", { class: "simple" }, el("tr", {}, el("th", {}, "Rarity"), ["coins", "bronze", "silver", "gold"].map(k => el("th", {}, k))),
         Object.entries(costs).map(([rar, row]) => el("tr", {}, el("td", {}, rar), ["coins", "bronze", "silver", "gold"].map(k => el("td", {}, row[k])))))),
@@ -385,6 +407,7 @@ function viewSettings() {
 // ---------- access (local tokens) ----------
 function viewAccess() {
   const a = S.view.authority;
+  if (a.error) return el("div", { class: "panel" }, el("h2", {}, "Access"), el("p", { class: "notice" }, a.error));
   const limits = a.default_limits;
   const name = el("input", { value: "local-tester" });
   const players = el("input", { value: S.player });
@@ -428,6 +451,34 @@ function viewAccess() {
         : el("p", { class: "muted" }, "No changes from plugins yet."))];
 }
 
+// Small marker saying whether a value is documented on the wiki or assumed (see About the data).
+function tag(factId) {
+  const f = (S.facts || []).find(x => x.id === factId);
+  if (!f) return null;
+  return el("span", { class: "fact-tag " + f.status, title: f.text }, f.status === "documented" ? "wiki" : "assumed");
+}
+
+// ---------- about the data ----------
+const STATUS_LABEL = { documented: "Documented (fan wiki)", assumption: "Assumption (not documented)", not_simulated: "Not simulated" };
+function viewData() {
+  const facts = S.facts || [];
+  const unsure = S.catalog.filter(c => (c.uncertain || []).length);
+  const groups = ["documented", "assumption", "not_simulated"].map(st => el("div", { class: "panel" },
+    el("h2", {}, STATUS_LABEL[st]),
+    el("table", { class: "simple" }, el("tr", {}, el("th", {}, "Topic"), el("th", {}, "Mechanic"), el("th", {}, "Change it")),
+      facts.filter(f => f.status === st).map(f => el("tr", {},
+        el("td", {}, f.topic),
+        el("td", {}, f.text, f.source ? [" ", el("a", { href: f.source, target: "_blank", rel: "noopener" }, "source")] : null),
+        el("td", {}, f.configurable || "—"))))));
+  return [el("div", { class: "panel" }, el("h2", {}, "About the sandbox data"),
+      el("p", {}, "The sandbox follows the game as the community fan wiki documents it. Nothing here was read from the game, ",
+        "and the wiki may differ from version 5.4.2. Values marked as assumptions were chosen so the sandbox works; change them under Sandbox settings."),
+      el("p", {}, `${S.catalog.length} catalogue entries: ${S.catalog.filter(c => c.collectible !== false).length} collectible cards and `,
+        `${S.catalog.filter(c => c.collectible === false).length} summoned units. ${unsure.length} cards have unconfirmed fields (marked "?"): `,
+        unsure.map(c => `${c.name} (${c.uncertain.join(", ")})`).join("; "), ".")),
+    ...groups];
+}
+
 // ---------- start ----------
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
   S.tab = b.dataset.tab; history.replaceState(null, "", "#tab=" + S.tab); render();
@@ -446,7 +497,7 @@ window.addEventListener("hashchange", () => {
   if (m) S.tab = m[1];
   try {
     const cat = await api("GET", "/api/sandbox/catalog");
-    S.catalog = cat.cards; S.source = cat.source;
+    S.catalog = cat.cards; S.source = cat.source; S.facts = cat.facts || [];
     S.byId = Object.fromEntries(S.catalog.map(c => [c.card_id, c]));
     await loadState();
   } catch (e) { document.getElementById("view").textContent = "Could not load the sandbox: " + e.message; return; }

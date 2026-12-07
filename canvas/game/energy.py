@@ -45,7 +45,7 @@ def new_battle(deck_id: str, card_ids: list, start: int, maximum: int, regen_sec
         "deck_id": deck_id, "hand": order[:hand_size], "queue": order[hand_size:], "field": [],
         "base": float(min(start, maximum)), "t_ref": _now(now), "max": maximum,
         "regen_seconds": regen_seconds, "overtime": False, "next_uid": 1,
-        "played": 0, "energy_spent": 0, "log": [],
+        "played": 0, "energy_spent": 0, "log": [], "hand_size": hand_size,
     }
 
 
@@ -78,7 +78,7 @@ def defeat(battle: dict, uid: int) -> None:
     if unit is None:
         raise RuleError("no such unit on the field")
     battle["field"].remove(unit)
-    if len(battle["hand"]) < HAND_SIZE and not battle["queue"]:
+    if len(battle["hand"]) < battle.get("hand_size", HAND_SIZE) and not battle["queue"]:
         battle["hand"].append(unit["card_id"])
     else:
         battle["queue"].append(unit["card_id"])

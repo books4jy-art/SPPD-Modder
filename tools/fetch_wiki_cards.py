@@ -95,44 +95,86 @@ def to_int(value):
     return int(m.group()) if m else None
 
 
+# Card ids that changed between imports: old id -> new id (saved sandboxes are migrated).
+RENAMED = {"the_c": "the_coon"}
+
+
+def pages_embedding(template):
+    titles, cont = [], {}
+    while True:
+        data = api(action="query", list="embeddedin", eititle=template, eilimit="500", einamespace="0", **cont)
+        titles += [m["title"] for m in data["query"]["embeddedin"]]
+        if "continue" not in data:
+            return titles
+        cont = {"eicontinue": data["continue"]["eicontinue"]}
+
+
 def main():
     titles = {}
     for theme in THEMES:
         for title in pages_in_category(theme):
             titles.setdefault(title, theme)
+    summons = set(pages_in_category("Summon Cards"))
+    excluded = {"campaign enemy": set(pages_in_category("Campaign Enemies")) - summons,
+                "campaign totem": set(pages_in_category("Campaign Totems")),
+                "unreleased": set(pages_in_category("Unobtainable")) | set(pages_in_category("Upcoming"))}
     texts = wikitext(sorted(titles))
     cards, skipped = [], []
     for title, text in sorted(texts.items()):
         info = card_info(text)
-        rarity = (info or {}).get("rarity", "").capitalize()
+        raw_rarity = (info or {}).get("rarity", "")
+        rarity = raw_rarity.capitalize()
         if rarity not in RARITIES:
-            skipped.append(title)  # theme pages, other non-card pages, unreleased "TBA" cards
+            # Theme pages, other non-card pages, campaign-only enemies and unreleased "TBA" cards
+            # have no rarity. (Some real cards are also listed as campaign enemies: kept.)
+            skipped.append(title)
             continue
         theme = info.get("theme") if info.get("theme") in THEMES else titles[title]
         cls = info.get("class", "").capitalize()
         cls = {"Range": "Ranged"}.get(cls, cls)
+        # The wiki censors some names in the info box ("The C***"); the page title is the real name.
+        name = info.get("title1") or title
+        if "*" in name:
+            name = title
         card = {
-            "card_id": slug(info.get("title1") or title),
-            "name": info.get("title1") or title,
+            "card_id": slug(name),
+            "name": name,
             "theme": theme,
             "class": cls if cls in CLASSES else "",
             "rarity": rarity,
             "cost": to_int(info.get("energy_cost")),
             "unlocked_at_rank": to_int(info.get("unlocked_at_rank")),
             "effect": info.get("effect", ""),
+            "collectible": title not in summons,
+            "kind": "summon" if title in summons else "card",
             "source": SITE + urllib.parse.quote(title.replace(" ", "_")),
         }
+        # Fields the wiki leaves empty or marks TBA: shown as "unconfirmed" in the sandbox.
+        card["uncertain"] = [f for f, missing in (
+            ("cost", card["cost"] is None), ("class", not card["class"]),
+            ("unlocked_at_rank", card["unlocked_at_rank"] is None),
+            ("rarity", raw_rarity.strip().lower() != rarity.lower())) if missing]
         cards.append(card)
     seen = set()
+    dupes = [c["name"] for c in cards if c["card_id"] in seen or seen.add(c["card_id"])]
+    seen = set()
     cards = [c for c in cards if not (c["card_id"] in seen or seen.add(c["card_id"]))]
+    # Coverage: every page using the card info box is either imported or excluded for a reason.
+    used = set(texts) - set(skipped)
+    leftover = sorted(set(pages_embedding("Template:CardInfo")) - used - set().union(*excluded.values()))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
         "source": "South Park: Phone Destroyer Wiki (" + SITE + "), community content under CC BY-SA. "
                   "Facts from each card's info box only; may differ from game version 5.4.2.",
         "fetched": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "renamed": RENAMED,
+        "not_imported": leftover,
         "cards": cards,
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(cards)} cards written to {OUT}; skipped {len(skipped)} non-card pages: {', '.join(skipped)}")
+    print(f"{len(cards)} cards ({sum(c['collectible'] for c in cards)} collectible) written to {OUT}")
+    print(f"duplicates dropped: {dupes}")
+    print(f"skipped {len(skipped)} pages: {', '.join(skipped)}")
+    print(f"other info-box pages not imported (check by hand): {leftover}")
 
 
 if __name__ == "__main__":

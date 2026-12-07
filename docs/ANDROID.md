@@ -45,9 +45,23 @@ It does not run inside the game, cannot read its screen or memory and changes no
 Plugins still act through the sandbox or your server's tester token. It is one front end; see
 [HOST_API.md](HOST_API.md) and [INTEGRATION.md](INTEGRATION.md).
 
-Not tested on a physical phone yet (built and unit-tested only). Some phone makers (e.g. Xiaomi
-"Display pop-up windows", battery savers) add their own switches that can stop overlays or
-background services: allow them for SPPD Modder if the button does not appear.
+Reliability details:
+
+- The button always stays on screen: positions saved in the other orientation are pulled back,
+  and the panel resizes when the phone rotates. **Back** closes the panel.
+- If a permission is withdrawn while it runs, nothing crashes: the notification says
+  *Paused: …* and detection resumes when the permission is granted again.
+- With the screen off, detection checks every 5 s instead of every 1.2 s to save battery.
+- Switching the overlay off (in the app or the notification's *Turn off*) stops the background
+  service completely.
+- **Testing** section in *Game overlay…*: *Show the menu button now* (1-minute preview without
+  the game) and what detection last saw. The step-by-step phone checklist is
+  [TESTING.md](TESTING.md).
+
+Tested with Robolectric (the Android framework running on a computer), not yet on a physical
+phone. Some phone makers (e.g. Xiaomi "Display pop-up windows", battery savers) add their own
+switches that can stop overlays or background services: allow them for SPPD Modder if the
+button does not appear.
 
 ## Limits
 
@@ -74,7 +88,7 @@ cd android
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. The build packs
 `canvas.py`, `canvas/` and `plugins/` from the repository root into the app, so any change there
-is included automatically. Unit tests for the Android code: `./gradlew testDebugUnitTest`.
+is included automatically. Tests for the Android code (Robolectric, no emulator): `./gradlew testDebugUnitTest -PbuildPython=python3.13`.
 
 The GitHub Actions workflow `.github/workflows/android.yml` builds the same APK on every push;
 download it from the workflow run's *Artifacts*.

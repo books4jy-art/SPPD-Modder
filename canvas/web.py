@@ -14,9 +14,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import ADMIN_API_VERSION, FRAMEWORK_VERSION, PLUGIN_API_VERSION, versioning
-from .connectors import CONNECTION_TYPES
+from .connectors import CONNECTION_TYPES, ConnectorError
+from .connectors.http_admin import check_token
 from .plugin_manager import PluginRequestError
-from .sandbox_authority import GROUPS, SandboxAuthority
+from .sandbox_authority import GROUPS, AccessDenied, SandboxAuthority
+from .game import facts
 from .sandbox_store import DEFAULT_PLAYER, OpError, get_store
 
 HOST_API_VERSION = 1
@@ -81,10 +83,13 @@ class CanvasWebServer:
     def _sandbox_state(self, query: dict):
         store = self.sandbox_store()
         auth = self.sandbox_authority()
-        auth.ensure_default(DEFAULT_PLAYER)
         player_id = (query.get("player") or [DEFAULT_PLAYER])[0]
         view = store.view(player_id)
-        view["authority"] = auth.summary()
+        try:
+            auth.ensure_default(DEFAULT_PLAYER)
+            view["authority"] = auth.summary()
+        except AccessDenied as exc:
+            view["authority"] = {"testers": [], "current": "", "groups": list(GROUPS), "default_limits": {}, "error": str(exc)}
         view["change_log"] = auth.recent_log(30)
         conn = self.manager.config.connection()
         view["plugins_use_sandbox"] = conn.get("type", "sandbox") == "sandbox"
@@ -124,6 +129,8 @@ class CanvasWebServer:
                 raise ValueError("unknown action")
         except ValueError as exc:
             raise PluginRequestError(str(exc), status=400)
+        except AccessDenied as exc:
+            raise PluginRequestError(str(exc), status=409)
         # Plugins connected to the sandbox pick up the new token and permissions now.
         if self.manager.config.connection().get("type", "sandbox") == "sandbox":
             self.manager.reconnect()
@@ -154,7 +161,8 @@ class CanvasWebServer:
             return 200, self._sandbox_state(query)
         if path == "/api/sandbox/catalog":
             store = self.sandbox_store()
-            return 200, {"cards": store.call("cards.catalog", {}), "source": store.world.get("card_source", "")}
+            return 200, {"cards": store.call("cards.catalog", {}), "source": store.world.get("card_source", ""),
+                         "facts": facts.facts()}
         if path == "/api/state":
             return 200, self.state()
         if path == "/api/errors":
@@ -182,7 +190,10 @@ class CanvasWebServer:
             if values.get("type") and values["type"] not in CONNECTION_TYPES:
                 raise PluginRequestError("unknown connection type", status=400)
             if body.get("token"):
-                values["token"] = str(body["token"])
+                try:
+                    values["token"] = check_token(str(body["token"]))
+                except ConnectorError as exc:
+                    raise PluginRequestError(str(exc), status=400)
             if "extra_header" in body:
                 values["extra_header"] = str(body["extra_header"]).strip()
             if body.get("clear_token"):
@@ -310,9 +321,14 @@ def _make_handler(app: CanvasWebServer):
                 return self._send(403, {"error": "forbidden host"})
             if not self._key_ok():
                 return self._send(403, {"error": "missing access key"})
-            if self.headers.get("X-Canvas-Secret") != app.session_secret:
+            if not hmac.compare_digest(self.headers.get("X-Canvas-Secret") or "", app.session_secret):
                 return self._send(403, {"error": "missing or wrong session secret; reload the page"})
-            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                if length < 0:
+                    raise ValueError
+            except ValueError:
+                return self._send(400, {"error": "bad Content-Length"})
             if length > MAX_BODY:
                 return self._send(413, {"error": "request too large"})
             try:

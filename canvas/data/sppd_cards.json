@@ -1,6 +1,19 @@
 {
  "source": "South Park: Phone Destroyer Wiki (https://southparkphonedestroyer.fandom.com/wiki/), community content under CC BY-SA. Facts from each card's info box only; may differ from game version 5.4.2.",
  "fetched": "2026-12-07",
+ "renamed": {
+  "the_c": "the_coon"
+ },
+ "not_imported": [
+  "A Rat",
+  "Auto-Vacuum",
+  "Beast Mode",
+  "Indian Brave",
+  "Invincibility",
+  "Little Choirboy",
+  "Mosquito Swarm",
+  "South Park"
+ ],
  "cards": [
   {
    "card_id": "a_cock",
@@ -11,7 +24,12 @@
    "cost": 1,
    "unlocked_at_rank": null,
    "effect": "Just a wee cock.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/A_Cock"
+   "collectible": false,
+   "kind": "summon",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/A_Cock",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "a_w_e_s_o_m_o",
@@ -22,7 +40,10 @@
    "cost": 5,
    "unlocked_at_rank": 5,
    "effect": "Charged: Freezes nearby enemies and enemy leaders with a cosmic stomp for x seconds",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/A.W.E.S.O.M.-O_4000"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/A.W.E.S.O.M.-O_4000",
+   "uncertain": []
   },
   {
    "card_id": "alchemist_scott",
@@ -33,7 +54,10 @@
    "cost": 4,
    "unlocked_at_rank": 9,
    "effect": "Deals X area damage to marked targets. Charged: Marks 3 nearest enemy units in range.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alchemist_Scott"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alchemist_Scott",
+   "uncertain": []
   },
   {
    "card_id": "alien_clyde",
@@ -44,7 +68,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Warcry: Shoots poison at a random enemy, enemy units near the target are poisoned as well",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alien_Clyde"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alien_Clyde",
+   "uncertain": []
   },
   {
    "card_id": "alien_drone",
@@ -55,7 +82,12 @@
    "cost": 4,
    "unlocked_at_rank": null,
    "effect": "Flying. Warcry: Summon a robot vacuum.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alien_Drone"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alien_Drone",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "alien_queen_red",
@@ -66,7 +98,10 @@
    "cost": 5,
    "unlocked_at_rank": 30,
    "effect": "Warcry: Throws alien eggs at enemies and poisons them.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alien_Queen_Red"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alien_Queen_Red",
+   "uncertain": []
   },
   {
    "card_id": "alternate_human_kite",
@@ -77,7 +112,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Charged: Creates a burst of wind that pushes both enemies and himself back.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alternate_Human_Kite"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Alternate_Human_Kite",
+   "uncertain": []
   },
   {
    "card_id": "angel_wendy",
@@ -88,7 +126,10 @@
    "cost": 3,
    "unlocked_at_rank": 10,
    "effect": "Charged: Heal x HP to the three closest allies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Angel_Wendy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Angel_Wendy",
+   "uncertain": []
   },
   {
    "card_id": "archangel_bradley",
@@ -99,7 +140,10 @@
    "cost": 3,
    "unlocked_at_rank": 9,
    "effect": "Flying. Allied tanks have +150 max health and enemies near allied tanks are slowed down until Bradley dies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Archangel_Bradley"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Archangel_Bradley",
+   "uncertain": []
   },
   {
    "card_id": "arrow_tower",
@@ -110,7 +154,10 @@
    "cost": 3,
    "unlocked_at_rank": 2,
    "effect": "Shoots at puny humans below.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Arrow_Tower"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Arrow_Tower",
+   "uncertain": []
   },
   {
    "card_id": "arrowstorm",
@@ -121,7 +168,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Damage all enemies",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Arrowstorm"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Arrowstorm",
+   "uncertain": []
   },
   {
    "card_id": "astronaut_butters",
@@ -132,7 +182,10 @@
    "cost": 2,
    "unlocked_at_rank": 1,
    "effect": "Deathwish: Speeds up his closest ally or leader for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Astronaut_Butters"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Astronaut_Butters",
+   "uncertain": []
   },
   {
    "card_id": "bandita_sally",
@@ -143,7 +196,10 @@
    "cost": 2,
    "unlocked_at_rank": 1,
    "effect": "None",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Bandita_Sally"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Bandita_Sally",
+   "uncertain": []
   },
   {
    "card_id": "barrel_dougie",
@@ -154,7 +210,10 @@
    "cost": 4,
    "unlocked_at_rank": 5,
    "effect": "Headhunter: x extra damage to enemy leader on first hit.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Barrel_Dougie"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Barrel_Dougie",
+   "uncertain": []
   },
   {
    "card_id": "big_gay_al",
@@ -165,7 +224,10 @@
    "cost": 5,
    "unlocked_at_rank": 10,
    "effect": "Headhunter: Throws glitter bombs at enemy leader.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Big_Gay_Al"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Big_Gay_Al",
+   "uncertain": []
   },
   {
    "card_id": "big_mesquite_murph",
@@ -176,7 +238,12 @@
    "cost": 5,
    "unlocked_at_rank": null,
    "effect": "His attacks stun kids for 1.3 sec. Charged: Runs to the closest enemy kid.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Big_Mesquite_Murph"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Big_Mesquite_Murph",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "blood_elf_bebe",
@@ -187,7 +254,10 @@
    "cost": 3,
    "unlocked_at_rank": 35,
    "effect": "Whenever Blood Elf Bebe kills an enemy, Her max HP increases and she heals by x.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Blood_Elf_Bebe"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Blood_Elf_Bebe",
+   "uncertain": []
   },
   {
    "card_id": "bounty_hunter_kyle",
@@ -198,7 +268,12 @@
    "cost": 3,
    "unlocked_at_rank": null,
    "effect": "Flying. When Bounty Hunter Kyle hits an enemy, all allies gain an attack boost. When this character kills an enemy, heal all allies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Bounty_Hunter_Kyle"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Bounty_Hunter_Kyle",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "buccaneer_bebe",
@@ -209,7 +284,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "When Buccaneer Bebe kills an enemy, increase her attack by x.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Buccaneer_Bebe"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Buccaneer_Bebe",
+   "uncertain": []
   },
   {
    "card_id": "calamity_heidi",
@@ -220,7 +298,10 @@
    "cost": 2,
    "unlocked_at_rank": 1,
    "effect": "None",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Calamity_Heidi"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Calamity_Heidi",
+   "uncertain": []
   },
   {
    "card_id": "call_girl",
@@ -231,7 +312,10 @@
    "cost": 6,
    "unlocked_at_rank": 4,
    "effect": "Warcry: Summons a superhero ally that costs 4 or more from your hand.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Call_Girl"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Call_Girl",
+   "uncertain": []
   },
   {
    "card_id": "canadian_knight_ike",
@@ -242,7 +326,10 @@
    "cost": 3,
    "unlocked_at_rank": 15,
    "effect": "Charged: Increases his max health and fully heals.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Canadian_Knight_Ike"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Canadian_Knight_Ike",
+   "uncertain": []
   },
   {
    "card_id": "captain_diabetes",
@@ -253,7 +340,10 @@
    "cost": 2,
    "unlocked_at_rank": 2,
    "effect": "Charged: Doubles current attack and max health for 8 sec of diabetic rage!",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Captain_Diabetes"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Captain_Diabetes",
+   "uncertain": []
   },
   {
    "card_id": "captain_wendy",
@@ -264,7 +354,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Charged: Shoots the three closest enemies",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Captain_Wendy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Captain_Wendy",
+   "uncertain": []
   },
   {
    "card_id": "castle_defender",
@@ -275,7 +368,10 @@
    "cost": 5,
    "unlocked_at_rank": 4,
    "effect": "Deathwish: Spawns a Crusader.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Castle_Defender"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Castle_Defender",
+   "uncertain": []
   },
   {
    "card_id": "catapult_timmy",
@@ -286,7 +382,10 @@
    "cost": 3,
    "unlocked_at_rank": 20,
    "effect": "Charged: Launches filthy rats at the nearest enemy.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Catapult_Timmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Catapult_Timmy",
+   "uncertain": []
   },
   {
    "card_id": "changeling_red",
@@ -297,7 +396,10 @@
    "cost": 4,
    "unlocked_at_rank": 11,
    "effect": "Charged: Kills the nearest living ground enemy unit in range under a third of their health, and transforms into them.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Changeling_Red"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Changeling_Red",
+   "uncertain": []
   },
   {
    "card_id": "chaos_hamsters",
@@ -308,7 +410,13 @@
    "cost": 2,
    "unlocked_at_rank": null,
    "effect": "Two loyal furballs that are immune to abilities, status effects and spells.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Chaos_Hamsters"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Chaos_Hamsters",
+   "uncertain": [
+    "class",
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "chicken_coop",
@@ -319,7 +427,10 @@
    "cost": 4,
    "unlocked_at_rank": 45,
    "effect": "Spawns a fresh cock every 4 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Chicken_Coop"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Chicken_Coop",
+   "uncertain": []
   },
   {
    "card_id": "choirboy_butters",
@@ -330,7 +441,10 @@
    "cost": 2,
    "unlocked_at_rank": 5,
    "effect": "Deathwish: Gives you a little extra energy",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Choirboy_Butters"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Choirboy_Butters",
+   "uncertain": []
   },
   {
    "card_id": "city_wok_guy",
@@ -341,7 +455,10 @@
    "cost": 4,
    "unlocked_at_rank": 4,
    "effect": "Charged: Explodes allied animals, each dealing 90 area damage (45 to leader).",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/City_Wok_Guy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/City_Wok_Guy",
+   "uncertain": []
   },
   {
    "card_id": "classi",
@@ -352,7 +469,10 @@
    "cost": 5,
    "unlocked_at_rank": 20,
    "effect": "Enraged: Stuns nearby ground enemies, and her base attack triples.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Classi"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Classi",
+   "uncertain": []
   },
   {
    "card_id": "cock_magic",
@@ -363,7 +483,10 @@
    "cost": 6,
    "unlocked_at_rank": 20,
    "effect": "Transforms # random non-Cock units into angry Cocks, then all your Cocks gain x attack.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cock_Magic"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cock_Magic",
+   "uncertain": []
   },
   {
    "card_id": "commander_hat",
@@ -374,7 +497,10 @@
    "cost": 4,
    "unlocked_at_rank": 8,
    "effect": "Warcry: Orders to kill the closest highest cost ground enemy. Until it dies, allies have +50 attack and speed up.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Commander_Hat"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Commander_Hat",
+   "uncertain": []
   },
   {
    "card_id": "cow_stampede",
@@ -385,7 +511,10 @@
    "cost": 5,
    "unlocked_at_rank": 8,
    "effect": "3 Headhunters. Warcry: Plows through enemies on their path. Moo!",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cow_Stampede"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cow_Stampede",
+   "uncertain": []
   },
   {
    "card_id": "crusader",
@@ -396,7 +525,12 @@
    "cost": 4,
    "unlocked_at_rank": null,
    "effect": "An armored brute.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Crusader"
+   "collectible": false,
+   "kind": "summon",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Crusader",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "cupid_cartman",
@@ -407,7 +541,10 @@
    "cost": 3,
    "unlocked_at_rank": 4,
    "effect": "",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cupid_Cartman"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cupid_Cartman",
+   "uncertain": []
   },
   {
    "card_id": "cyborg_kenny",
@@ -418,7 +555,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Deathwish: Heal and control this unit's killer for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cyborg_Kenny"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cyborg_Kenny",
+   "uncertain": []
   },
   {
    "card_id": "cyborg_tower",
@@ -429,7 +569,10 @@
    "cost": 4,
    "unlocked_at_rank": 3,
    "effect": "Campaign enemy: Super hi-tech defence tower manned by a cyborg. From player: Charged: Triples the attack speed for 8 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cyborg_Tower"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Cyborg_Tower",
+   "uncertain": []
   },
   {
    "card_id": "dark_angel_red",
@@ -440,7 +583,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Kills the nearest ally under half-health that costs 5 or less with no self-revive and respawns its card.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dark_Angel_Red"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dark_Angel_Red",
+   "uncertain": []
   },
   {
    "card_id": "dark_mage_craig",
@@ -451,7 +597,10 @@
    "cost": 3,
    "unlocked_at_rank": 15,
    "effect": "Area damage. Warcry: Halves the attack of enemies around the furthest target in range for 6 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dark_Mage_Craig"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dark_Mage_Craig",
+   "uncertain": []
   },
   {
    "card_id": "dark_resurrection",
@@ -462,7 +611,12 @@
    "cost": 5,
    "unlocked_at_rank": null,
    "effect": "Brings a random, dead ally back from the dead.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dark_Resurrection"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dark_Resurrection",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "deckhand_butters",
@@ -473,7 +627,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Deathwish: Heals his closest ally or leader",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Deckhand_Butters"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Deckhand_Butters",
+   "uncertain": []
   },
   {
    "card_id": "doctor_timothy",
@@ -484,7 +641,10 @@
    "cost": 4,
    "unlocked_at_rank": 15,
    "effect": "Charged: Lifts the furthest ground unit in range for 4 sec, then slams them down.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Doctor_Timothy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Doctor_Timothy",
+   "uncertain": []
   },
   {
    "card_id": "dogpoo",
@@ -495,7 +655,10 @@
    "cost": 3,
    "unlocked_at_rank": 1,
    "effect": "",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/DogPoo"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/DogPoo",
+   "uncertain": []
   },
   {
    "card_id": "dr_mephesto",
@@ -506,7 +669,10 @@
    "cost": 5,
    "unlocked_at_rank": 8,
    "effect": "Charged: Pushes back, stuns and damages the ground enemy unit closest to his leader. Repeats 8 time.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dr.Mephesto"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dr.Mephesto",
+   "uncertain": []
   },
   {
    "card_id": "dragonslayer_red",
@@ -517,7 +683,10 @@
    "cost": 4,
    "unlocked_at_rank": 8,
    "effect": "Warcry: Halve the health and max health of enemies in front, then halve their attack for 10sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dragonslayer_Red"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dragonslayer_Red",
+   "uncertain": []
   },
   {
    "card_id": "dwarf_engineer_dougie",
@@ -528,7 +697,10 @@
    "cost": 4,
    "unlocked_at_rank": 15,
    "effect": "Headhunter: +x attack for every hit.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dwarf_Engineer_Dougie"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dwarf_Engineer_Dougie",
+   "uncertain": []
   },
   {
    "card_id": "dwarf_king_clyde",
@@ -539,7 +711,10 @@
    "cost": 4,
    "unlocked_at_rank": 25,
    "effect": "Warcry: Strike nearest enemy with a mighty blow",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dwarf_King_Clyde"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Dwarf_King_Clyde",
+   "uncertain": []
   },
   {
    "card_id": "elven_king_bradley",
@@ -550,7 +725,12 @@
    "cost": 3,
    "unlocked_at_rank": 9,
    "effect": "Add +x attack and increase range of ranged allies when he is on the field.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Elven_King_Bradley"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Elven_King_Bradley",
+   "uncertain": [
+    "class"
+   ]
   },
   {
    "card_id": "energy_staff",
@@ -561,7 +741,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Increases the speed that you gain energy",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Energy_Staff"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Energy_Staff",
+   "uncertain": []
   },
   {
    "card_id": "enforcer_jimmy",
@@ -572,7 +755,10 @@
    "cost": 2,
    "unlocked_at_rank": 5,
    "effect": "Aura: Nearby enemies cannot charge",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Enforcer_Jimmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Enforcer_Jimmy",
+   "uncertain": []
   },
   {
    "card_id": "fastpass",
@@ -583,7 +769,10 @@
    "cost": 3,
    "unlocked_at_rank": 3,
    "effect": "Charged: Targets nearest enemy and damages all enemies in his path.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Fastpass"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Fastpass",
+   "uncertain": []
   },
   {
    "card_id": "fireball",
@@ -594,7 +783,10 @@
    "cost": 5,
    "unlocked_at_rank": 1,
    "effect": "Damages enemies in area. (x damage of it hits enemy leader)",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Fireball"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Fireball",
+   "uncertain": []
   },
   {
    "card_id": "firkle",
@@ -605,7 +797,10 @@
    "cost": 2,
    "unlocked_at_rank": 1,
    "effect": "Deathwish: Allied Goth Kids get +8 attack",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Firkle"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Firkle",
+   "uncertain": []
   },
   {
    "card_id": "four_assed_monkey",
@@ -616,7 +811,12 @@
    "cost": 3,
    "unlocked_at_rank": null,
    "effect": "Deathwish: Assplosion damages up to 4 random enemies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Four-assed_Monkey"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Four-assed_Monkey",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "freeze_ray",
@@ -627,7 +827,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Freezes enemies in target area for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Freeze_Ray"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Freeze_Ray",
+   "uncertain": []
   },
   {
    "card_id": "friar_jimmy",
@@ -638,7 +841,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Aura:Regenerates health on nearby allies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Friar_Jimmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Friar_Jimmy",
+   "uncertain": []
   },
   {
    "card_id": "frontier_bradley",
@@ -649,7 +855,10 @@
    "cost": 3,
    "unlocked_at_rank": 9,
    "effect": "Aura: Allied fighters have x+ attack. Fighters without area attacks now have 50% area attacks.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Frontier_Bradley"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Frontier_Bradley",
+   "uncertain": []
   },
   {
    "card_id": "full_moon_sparky",
@@ -660,7 +869,10 @@
    "cost": 4,
    "unlocked_at_rank": 9,
    "effect": "Aura: +15 attack to nearby allies. Charged: His leader attracts him with a treat. Healing him for 285 when eaten.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Full_Moon_Sparky"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Full_Moon_Sparky",
+   "uncertain": []
   },
   {
    "card_id": "future_randy",
@@ -671,7 +883,10 @@
    "cost": 5,
    "unlocked_at_rank": 11,
    "effect": "Warcry: Warps time. pulling all units in range towards their leader and freezing them for 3 sec. The affected allies are healed by x.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Future_Randy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Future_Randy",
+   "uncertain": []
   },
   {
    "card_id": "general_disarray",
@@ -682,7 +897,10 @@
    "cost": 4,
    "unlocked_at_rank": 5,
    "effect": "Warcry: Drops Lava! on the furthest ground enemy unit in range and runs to them.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/General_Disarray"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/General_Disarray",
+   "uncertain": []
   },
   {
    "card_id": "gizmo_ike",
@@ -693,7 +911,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Charged: Splits into two Gizmo Ikes.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Gizmo_Ike"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Gizmo_Ike",
+   "uncertain": []
   },
   {
    "card_id": "grand_wizard_cartman",
@@ -704,7 +925,10 @@
    "cost": 6,
    "unlocked_at_rank": 15,
    "effect": "Charged: Blasts nearby enemies with damage, freeze and knockback.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Grand_Wizard_Cartman"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Grand_Wizard_Cartman",
+   "uncertain": []
   },
   {
    "card_id": "gunslinger_kyle",
@@ -715,7 +939,10 @@
    "cost": 3,
    "unlocked_at_rank": 1,
    "effect": "Charged: Kyle's allies and leader get +x attack for 4.5 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Gunslinger_Kyle"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Gunslinger_Kyle",
+   "uncertain": []
   },
   {
    "card_id": "hallelujah",
@@ -726,7 +953,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Heals all aliies",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hallelujah"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hallelujah",
+   "uncertain": []
   },
   {
    "card_id": "henrietta",
@@ -737,7 +967,12 @@
    "cost": 5,
    "unlocked_at_rank": null,
    "effect": "After an allied Goth dies, Henrietta loses 8% health to revive them. Can't die from own power. Can't be revived.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Henrietta"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Henrietta",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "hercules_clyde",
@@ -748,7 +983,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Warcry: Runs and hits nearest enemy with a magical force that stops their charge",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hercules_Clyde"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hercules_Clyde",
+   "uncertain": []
   },
   {
    "card_id": "hermes_kenny",
@@ -759,7 +997,10 @@
    "cost": 3,
    "unlocked_at_rank": 10,
    "effect": "Deathwish: Double Energy gain for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hermes_Kenny"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hermes_Kenny",
+   "uncertain": []
   },
   {
    "card_id": "hookhand_clyde",
@@ -770,7 +1011,10 @@
    "cost": 3,
    "unlocked_at_rank": 10,
    "effect": "Warcry: Damage a random enemy. (10% of damage if it hits enemy leader)",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hookhand_Clyde"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hookhand_Clyde",
+   "uncertain": []
   },
   {
    "card_id": "human_kite",
@@ -781,7 +1025,10 @@
    "cost": 4,
    "unlocked_at_rank": 4,
    "effect": "Flying. Charged: Shields allies in an area beneath him for 3 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Human_Kite"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Human_Kite",
+   "uncertain": []
   },
   {
    "card_id": "hunter_jimbo",
@@ -792,7 +1039,10 @@
    "cost": 4,
    "unlocked_at_rank": 7,
    "effect": "Jimbo's attacks blast all enemies in front of him and give 7 attack to the closest Ranged ally.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hunter_Jimbo"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hunter_Jimbo",
+   "uncertain": []
   },
   {
    "card_id": "hyperdrive",
@@ -803,7 +1053,10 @@
    "cost": 2,
    "unlocked_at_rank": 15,
    "effect": "Doubles speed on all allies for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hyperdrive"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Hyperdrive",
+   "uncertain": []
   },
   {
    "card_id": "ice_sniper_wendy",
@@ -814,7 +1067,10 @@
    "cost": 3,
    "unlocked_at_rank": 20,
    "effect": "Charged: Freeze 3 enemies within range for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Ice_Sniper_Wendy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Ice_Sniper_Wendy",
+   "uncertain": []
   },
   {
    "card_id": "imp_tweek",
@@ -825,7 +1081,10 @@
    "cost": 4,
    "unlocked_at_rank": 30,
    "effect": "Flying. Warcry: Pulls in the furthest enemy in range with a fiery tornado, stunning, and damaging them for 2 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Imp_Tweek"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Imp_Tweek",
+   "uncertain": []
   },
   {
    "card_id": "incan_craig",
@@ -836,7 +1095,10 @@
    "cost": 5,
    "unlocked_at_rank": 11,
    "effect": "Warcry: Shoots a laser at the enemy leader and damages all enemies in the way.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Incan_Craig"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Incan_Craig",
+   "uncertain": []
   },
   {
    "card_id": "infiltrator_kevin",
@@ -847,7 +1109,10 @@
    "cost": 3,
    "unlocked_at_rank": 9,
    "effect": "Kevin's Projectiles deal additional damage against frozen or stunned units.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Infiltrator_Kevin"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Infiltrator_Kevin",
+   "uncertain": []
   },
   {
    "card_id": "inuit_kenny",
@@ -858,7 +1123,10 @@
    "cost": 3,
    "unlocked_at_rank": 8,
    "effect": "Deathwish: Instantly kills the enemy unit that killed him. (Formerly) Deathwish: Deals x damage to the enemy unit that killed him. (Currently)",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Inuit_Kenny"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Inuit_Kenny",
+   "uncertain": []
   },
   {
    "card_id": "jesus",
@@ -869,7 +1137,10 @@
    "cost": 4,
    "unlocked_at_rank": 5,
    "effect": "Revives once. Warcry: Heals all nearby allies and forgives all sins.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Jesus"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Jesus",
+   "uncertain": []
   },
   {
    "card_id": "kyle_of_the_drow_elves",
@@ -880,7 +1151,10 @@
    "cost": 3,
    "unlocked_at_rank": 15,
    "effect": "Charged: All allies gain invincibility for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Kyle_of_the_Drow_Elves"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Kyle_of_the_Drow_Elves",
+   "uncertain": []
   },
   {
    "card_id": "lava",
@@ -891,7 +1165,10 @@
    "cost": 3,
    "unlocked_at_rank": 3,
    "effect": "Damage and slows down enemies walking on it.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Lava%21"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Lava%21",
+   "uncertain": []
   },
   {
    "card_id": "le_bard_jimmy",
@@ -902,7 +1179,10 @@
    "cost": 4,
    "unlocked_at_rank": 15,
    "effect": "Warcry: Decrease max health of all enemies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Le_Bard_Jimmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Le_Bard_Jimmy",
+   "uncertain": []
   },
   {
    "card_id": "lightning_bolt",
@@ -913,7 +1193,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Huge damage to one enemy. (x damage if it hits enemy leader)",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Lightning_Bolt"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Lightning_Bolt",
+   "uncertain": []
   },
   {
    "card_id": "manbearpig",
@@ -924,7 +1207,10 @@
    "cost": 7,
    "unlocked_at_rank": 3,
    "effect": "Holy shit, it's real!",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/ManBearPig"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/ManBearPig",
+   "uncertain": []
   },
   {
    "card_id": "marcus",
@@ -935,7 +1221,10 @@
    "cost": 4,
    "unlocked_at_rank": 20,
    "effect": "Charged: Throws a drug pillow at enemy leader dealing x damage",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Marcus"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Marcus",
+   "uncertain": []
   },
   {
    "card_id": "marine_craig",
@@ -946,7 +1235,10 @@
    "cost": 4,
    "unlocked_at_rank": 5,
    "effect": "Warcry: Poisons enemy leader by x/sec and closeby enemies double this amount.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Marine_Craig"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Marine_Craig",
+   "uncertain": []
   },
   {
    "card_id": "mary_jane_randy",
@@ -957,7 +1249,10 @@
    "cost": 5,
    "unlocked_at_rank": 20,
    "effect": "Charged: Summons a potted plant that attracts enemies periodically.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mary_Jane_Randy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mary_Jane_Randy",
+   "uncertain": []
   },
   {
    "card_id": "mayor_mcdaniels",
@@ -968,7 +1263,12 @@
    "cost": 4,
    "unlocked_at_rank": null,
    "effect": "Warcry: Resets the charge power of all enemies and stops their charge for X seconds.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mayor_McDaniels"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mayor_McDaniels",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "mecha_timmy",
@@ -979,7 +1279,10 @@
    "cost": 4,
    "unlocked_at_rank": 30,
    "effect": "Charged: Control the nearest enemy for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mecha_Timmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mecha_Timmy",
+   "uncertain": []
   },
   {
    "card_id": "medicine_woman_sharon",
@@ -990,7 +1293,10 @@
    "cost": 4,
    "unlocked_at_rank": 5,
    "effect": "Heals Herself and nearby allied units",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Medicine_Woman_Sharon"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Medicine_Woman_Sharon",
+   "uncertain": []
   },
   {
    "card_id": "medusa_bebe",
@@ -1001,7 +1307,10 @@
    "cost": 4,
    "unlocked_at_rank": 8,
    "effect": "When Medusa Bebe kills an enemy, turn that enemy into a snake that belongs to you.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Medusa_Bebe"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Medusa_Bebe",
+   "uncertain": []
   },
   {
    "card_id": "member_berries",
@@ -1012,7 +1321,10 @@
    "cost": 5,
    "unlocked_at_rank": 10,
    "effect": "In 15 seconds, spreads to 3 closest enemies in range. If squashed, deals 120 damage, and spawns a random ally from your hand instead.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Member_Berries"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Member_Berries",
+   "uncertain": []
   },
   {
    "card_id": "michael",
@@ -1023,7 +1335,12 @@
    "cost": 3,
    "unlocked_at_rank": null,
    "effect": "Michael and allied goth kids are immune to harmful spells.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Michael"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Michael",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "mimsy",
@@ -1034,7 +1351,10 @@
    "cost": 5,
    "unlocked_at_rank": 1,
    "effect": "Headhunter: Slow, dumb, and only targets enemy leaders",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mimsy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mimsy",
+   "uncertain": []
   },
   {
    "card_id": "mind_control",
@@ -1045,7 +1365,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Control target enemy for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mind_Control"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mind_Control",
+   "uncertain": []
   },
   {
    "card_id": "mintberry_crunch",
@@ -1056,7 +1379,10 @@
    "cost": 4,
    "unlocked_at_rank": 46,
    "effect": "Flying. Warcry: Nearby allies get 50 max HP. Charged: Deals damage in a line to the furthest enemy.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mintberry_Crunch"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mintberry_Crunch",
+   "uncertain": []
   },
   {
    "card_id": "mosquito",
@@ -1067,7 +1393,10 @@
    "cost": 3,
    "unlocked_at_rank": 1,
    "effect": "Warcry: Summons a flying mosquito swarm that heals Mosquito when it attacks.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mosquito"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mosquito",
+   "uncertain": []
   },
   {
    "card_id": "mr_hankey",
@@ -1078,7 +1407,10 @@
    "cost": 3,
    "unlocked_at_rank": 25,
    "effect": "Warcry: Double the charge rate on all allies for 20 sec",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mr._Hankey"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mr._Hankey",
+   "uncertain": []
   },
   {
    "card_id": "mr_mackey",
@@ -1089,7 +1421,12 @@
    "cost": 4,
    "unlocked_at_rank": null,
    "effect": "Aura: +15 attack boost to friendly kids nearby.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mr._Mackey"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mr._Mackey",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "mr_slave_executioner",
@@ -1100,7 +1437,12 @@
    "cost": 5,
    "unlocked_at_rank": null,
    "effect": "Enraged: Heal every time HP goes below half. Deathwish: Spawn 3 cocks.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mr._Slave_Executioner"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mr._Slave_Executioner",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "mysterion",
@@ -1111,7 +1453,10 @@
    "cost": 5,
    "unlocked_at_rank": 3,
    "effect": "Deathwish: Revives himself.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mysterion"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Mysterion",
+   "uncertain": []
   },
   {
    "card_id": "nathan",
@@ -1122,7 +1467,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Deals area damage with exploding bombs",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Nathan"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Nathan",
+   "uncertain": []
   },
   {
    "card_id": "nelly",
@@ -1133,7 +1481,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Area attacker. Feel her spinning shovels of fury!",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Nelly"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Nelly",
+   "uncertain": []
   },
   {
    "card_id": "nymph_nichole",
@@ -1144,7 +1495,10 @@
    "cost": 3,
    "unlocked_at_rank": 4,
    "effect": "Gains +5 attack and +23 Max health when an animal ally spawns. Warcry: Gains the same for every animal ally.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Nymph_Nichole"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Nymph_Nichole",
+   "uncertain": []
   },
   {
    "card_id": "officer_barbrady",
@@ -1155,7 +1509,10 @@
    "cost": 5,
    "unlocked_at_rank": 5,
    "effect": "Deathwish: Bomb deals damage to nearby enemies",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Officer_Barbrady"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Officer_Barbrady",
+   "uncertain": []
   },
   {
    "card_id": "outlaw_tweek",
@@ -1166,7 +1523,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Warcry: Throws dynamite. (x damage if it hits enemy leader)",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Outlaw_Tweek"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Outlaw_Tweek",
+   "uncertain": []
   },
   {
    "card_id": "pc_principal",
@@ -1177,7 +1537,10 @@
    "cost": 4,
    "unlocked_at_rank": 25,
    "effect": "Knocks back social injustice with PC pushes.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/PC_Principal"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/PC_Principal",
+   "uncertain": []
   },
   {
    "card_id": "paladin_butters",
@@ -1188,7 +1551,10 @@
    "cost": 2,
    "unlocked_at_rank": 15,
    "effect": "Deathwish: Closest ally or leader becomes invincible for 3sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Paladin_Butters"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Paladin_Butters",
+   "uncertain": []
   },
   {
    "card_id": "pete",
@@ -1199,7 +1565,12 @@
    "cost": 4,
    "unlocked_at_rank": null,
    "effect": "When Pete or an allied Goth Kid attacks, they heal for 66.6% of the damage dealt.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pete"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pete",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "pigeon_gang",
@@ -1210,7 +1581,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Summons 5 Pigeons. Flying. Also totally gross",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pigeon_Gang"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pigeon_Gang",
+   "uncertain": []
   },
   {
    "card_id": "pirate_ship_timmy",
@@ -1221,7 +1595,10 @@
    "cost": 3,
    "unlocked_at_rank": 10,
    "effect": "Charged: Launches a cannonball at the nearest enemy",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pirate_Ship_Timmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pirate_Ship_Timmy",
+   "uncertain": []
   },
   {
    "card_id": "pocahontas_randy",
@@ -1232,7 +1609,10 @@
    "cost": 5,
    "unlocked_at_rank": 15,
    "effect": "Charged: Calls an indian kid to the battle",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pocahontas_Randy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pocahontas_Randy",
+   "uncertain": []
   },
   {
    "card_id": "poison",
@@ -1243,7 +1623,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Poisons enemies in target area.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Poison"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Poison",
+   "uncertain": []
   },
   {
    "card_id": "pope_timmy",
@@ -1254,7 +1637,10 @@
    "cost": 5,
    "unlocked_at_rank": 10,
    "effect": "Warcry: Revives the last ally unit that died (formerly) Warcry: Summons the cheapest ally that costs 3 or more from your hand.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pope_Timmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Pope_Timmy",
+   "uncertain": []
   },
   {
    "card_id": "poseidon_stan",
@@ -1265,7 +1651,10 @@
    "cost": 3,
    "unlocked_at_rank": 10,
    "effect": "Charged: Slows all enemies for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Poseidon_Stan"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Poseidon_Stan",
+   "uncertain": []
   },
   {
    "card_id": "potted_plant",
@@ -1276,7 +1665,10 @@
    "cost": 5,
    "unlocked_at_rank": 1,
    "effect": "TBA",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Potted_Plant"
+   "collectible": false,
+   "kind": "summon",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Potted_Plant",
+   "uncertain": []
   },
   {
    "card_id": "power_bind",
@@ -1287,7 +1679,10 @@
    "cost": 2,
    "unlocked_at_rank": 20,
    "effect": "Stops enemies in area from charging for z seconds.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Power_Bind"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Power_Bind",
+   "uncertain": []
   },
   {
    "card_id": "powerfist_dougie",
@@ -1298,7 +1693,10 @@
    "cost": 4,
    "unlocked_at_rank": 15,
    "effect": "Headhunter: Freeze enemy leader and nearby enemies with first strike",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Powerfist_Dougie"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Powerfist_Dougie",
+   "uncertain": []
   },
   {
    "card_id": "president_garrison",
@@ -1309,7 +1707,10 @@
    "cost": 5,
    "unlocked_at_rank": 6,
    "effect": "Area Attacker. Charged: Calls a laser strike on a random enemy unit.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/President_Garrison"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/President_Garrison",
+   "uncertain": []
   },
   {
    "card_id": "priest_maxi",
@@ -1320,7 +1721,12 @@
    "cost": 6,
    "unlocked_at_rank": null,
    "effect": "Aura: Regenerates health on nearby allies. Enraged: Add an additional 2x regen.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Priest_Maxi"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Priest_Maxi",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "princess_kenny",
@@ -1331,7 +1737,10 @@
    "cost": 2,
    "unlocked_at_rank": 8,
    "effect": "Deathwish: Reduce the attack of the enemy that killed her to 0 for 5 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Princess_Kenny"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Princess_Kenny",
+   "uncertain": []
   },
   {
    "card_id": "professor_chaos",
@@ -1342,7 +1751,10 @@
    "cost": 3,
    "unlocked_at_rank": 30,
    "effect": "Immune to Mind Control. Warcry: Deals damage to enemies in front and stuns them for 2 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Professor_Chaos"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Professor_Chaos",
+   "uncertain": []
   },
   {
    "card_id": "program_stan",
@@ -1353,7 +1765,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Charged: Freezes and damages all enemies for 2 secs",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Program_Stan"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Program_Stan",
+   "uncertain": []
   },
   {
    "card_id": "prophet_dougie",
@@ -1364,7 +1779,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Headhunter: If he hits enemy leader, pause enemy's energy generation",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Prophet_Dougie"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Prophet_Dougie",
+   "uncertain": []
   },
   {
    "card_id": "purify",
@@ -1375,7 +1793,10 @@
    "cost": 2,
    "unlocked_at_rank": 10,
    "effect": "Clears all effects on all allies and enemies in a target area.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Purify"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Purify",
+   "uncertain": []
   },
   {
    "card_id": "rat_swarm",
@@ -1386,7 +1807,10 @@
    "cost": 3,
    "unlocked_at_rank": 1,
    "effect": "Summons 4 rats, probably from Kenny's house.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Rat_Swarm"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Rat_Swarm",
+   "uncertain": []
   },
   {
    "card_id": "regeneration",
@@ -1397,7 +1821,10 @@
    "cost": 3,
    "unlocked_at_rank": 10,
    "effect": "Regenerate health on allies 10 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Regeneration"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Regeneration",
+   "uncertain": []
   },
   {
    "card_id": "robin_tweek",
@@ -1408,7 +1835,10 @@
    "cost": 3,
    "unlocked_at_rank": 15,
    "effect": "Warcry: Give a random ally a big health boost",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Robin_Tweek"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Robin_Tweek",
+   "uncertain": []
   },
   {
    "card_id": "robo_bebe",
@@ -1419,7 +1849,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "When Robo Bebe kills an enemy, increase her attack speed increases.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Robo_Bebe"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Robo_Bebe",
+   "uncertain": []
   },
   {
    "card_id": "rogue_tolkien",
@@ -1430,7 +1863,10 @@
    "cost": 4,
    "unlocked_at_rank": 15,
    "effect": "Warcry: Deal damage to nearby enemies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Rogue_Tolkien"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Rogue_Tolkien",
+   "uncertain": []
   },
   {
    "card_id": "s_wow_tittybang",
@@ -1441,7 +1877,12 @@
    "cost": 5,
    "unlocked_at_rank": null,
    "effect": "Charged: Runs to the furthest enemy ground unit in range, knocking back anyone in her way. Taunts nearby enemies on arrival",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/S-WOW_Tittybang"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/S-WOW_Tittybang",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "santa_claus",
@@ -1452,7 +1893,10 @@
    "cost": 5,
    "unlocked_at_rank": 30,
    "effect": "Charged: Fully charge up the power of allies with the spirit of Christmas.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Santa_Claus"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Santa_Claus",
+   "uncertain": []
   },
   {
    "card_id": "satan",
@@ -1463,7 +1907,12 @@
    "cost": 6,
    "unlocked_at_rank": 11,
    "effect": "Warcry: Damage surrounding enemies and allies with hellfire.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Satan"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Satan",
+   "uncertain": [
+    "class"
+   ]
   },
   {
    "card_id": "scout_ike",
@@ -1474,7 +1923,10 @@
    "cost": 3,
    "unlocked_at_rank": 4,
    "effect": "Charged: Gain some energy. (Formerly) When Ike hits an enemy, gain some energy. (Currently)",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Scout_Ike"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Scout_Ike",
+   "uncertain": []
   },
   {
    "card_id": "scuzzlebutt",
@@ -1485,7 +1937,10 @@
    "cost": 6,
    "unlocked_at_rank": 3,
    "effect": "Deathwish: The nearest ally gains immunity to harmful spells and their max health is increased by 130.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Scuzzlebutt"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Scuzzlebutt",
+   "uncertain": []
   },
   {
    "card_id": "sexy_nun_randy",
@@ -1496,7 +1951,10 @@
    "cost": 5,
    "unlocked_at_rank": 10,
    "effect": "Charged: Brings a little choirboy to the battle.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sexy_Nun_Randy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sexy_Nun_Randy",
+   "uncertain": []
   },
   {
    "card_id": "shaman_tolkien",
@@ -1507,7 +1965,10 @@
    "cost": 3,
    "unlocked_at_rank": 15,
    "effect": "Charged: Removes Mind-Control from enemies, then removes negative effects from allies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Shaman_Tolkien"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Shaman_Tolkien",
+   "uncertain": []
   },
   {
    "card_id": "sharpshooter_shelly",
@@ -1518,7 +1979,10 @@
    "cost": 3,
    "unlocked_at_rank": 4,
    "effect": "Charged: Knocks back and damages ground enemies in front of her.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sharpshooter_Shelly"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sharpshooter_Shelly",
+   "uncertain": []
   },
   {
    "card_id": "sheriff_cartman",
@@ -1529,7 +1993,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Charge: Damage nearby enemies with his bullet-tantrum",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sheriff_Cartman"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sheriff_Cartman",
+   "uncertain": []
   },
   {
    "card_id": "shieldmaiden_wendy",
@@ -1540,7 +2007,10 @@
    "cost": 3,
    "unlocked_at_rank": 15,
    "effect": "Charged: Becomes invincible for 4secs.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Shieldmaiden_Wendy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Shieldmaiden_Wendy",
+   "uncertain": []
   },
   {
    "card_id": "sixth_element_randy",
@@ -1551,7 +2021,10 @@
    "cost": 5,
    "unlocked_at_rank": 2,
    "effect": "Charged: Pukes and summons a [[Auto-Vacuum",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sixth_Element_Randy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sixth_Element_Randy",
+   "uncertain": []
   },
   {
    "card_id": "sizzler_stuart",
@@ -1562,7 +2035,10 @@
    "cost": 4,
    "unlocked_at_rank": 10,
    "effect": "Warcry: Stun enemies in front for 3.5sec. Increase speed every time he attacks.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sizzler_Stuart"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sizzler_Stuart",
+   "uncertain": []
   },
   {
    "card_id": "smuggler_ike",
@@ -1573,7 +2049,10 @@
    "cost": 2,
    "unlocked_at_rank": 1,
    "effect": "Charged: Increases his attack power",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Smuggler_Ike"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Smuggler_Ike",
+   "uncertain": []
   },
   {
    "card_id": "snake",
@@ -1584,7 +2063,13 @@
    "cost": null,
    "unlocked_at_rank": null,
    "effect": "Slithery and poisonous.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Snake"
+   "collectible": false,
+   "kind": "summon",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Snake",
+   "uncertain": [
+    "cost",
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "sorceress_liane",
@@ -1595,7 +2080,10 @@
    "cost": 5,
    "unlocked_at_rank": 8,
    "effect": "Deathwish: Randomly transforms x enemies and x allies in range into cocks.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sorceress_Liane"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Sorceress_Liane",
+   "uncertain": []
   },
   {
    "card_id": "space_pilot_bradley",
@@ -1606,7 +2094,10 @@
    "cost": 3,
    "unlocked_at_rank": 9,
    "effect": "Allied assassins stun nearby enemies for 1.5 sec when spawned.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Space_Pilot_Bradley"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Space_Pilot_Bradley",
+   "uncertain": []
   },
   {
    "card_id": "space_warrior_tolkien",
@@ -1617,7 +2108,10 @@
    "cost": 2,
    "unlocked_at_rank": 1,
    "effect": "Charged: Rush and strike nearest enemy.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Space_Warrior_Tolkien"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Space_Warrior_Tolkien",
+   "uncertain": []
   },
   {
    "card_id": "stan_of_many_moons",
@@ -1628,7 +2122,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Charged: Casts a firey blast dealing x damage to enemies in range, and half the damage to further enemies",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Stan_of_Many_Moons"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Stan_of_Many_Moons",
+   "uncertain": []
   },
   {
    "card_id": "stan_the_great",
@@ -1639,7 +2136,10 @@
    "cost": 3,
    "unlocked_at_rank": 20,
    "effect": "Charged: Reduces the attack of all enemies and negates their attack boosts for x sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Stan_the_Great"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Stan_the_Great",
+   "uncertain": []
   },
   {
    "card_id": "starvin_marvin",
@@ -1650,7 +2150,10 @@
    "cost": 3,
    "unlocked_at_rank": 5,
    "effect": "Flying Headhunter",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Starvin%27_Marvin"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Starvin%27_Marvin",
+   "uncertain": []
   },
   {
    "card_id": "storyteller_jimmy",
@@ -1661,7 +2164,10 @@
    "cost": 3,
    "unlocked_at_rank": 1,
    "effect": "Aura: Decrease attack of all nearby enemies",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Storyteller_Jimmy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Storyteller_Jimmy",
+   "uncertain": []
   },
   {
    "card_id": "subzero_titan",
@@ -1672,7 +2178,12 @@
    "cost": 5,
    "unlocked_at_rank": null,
    "effect": "Charged: Freeze enemies in area for {PowerDuration}.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Subzero_Titan"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Subzero_Titan",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "super_craig",
@@ -1683,7 +2194,10 @@
    "cost": 3,
    "unlocked_at_rank": 6,
    "effect": "Attacks with super punches that hit and push all enemies in front of him.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Super_Craig"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Super_Craig",
+   "uncertain": []
   },
   {
    "card_id": "super_fart",
@@ -1694,7 +2208,10 @@
    "cost": 2,
    "unlocked_at_rank": 1,
    "effect": "Pushes enemies away from New Kid and deals 40 damage.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Super_Fart"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Super_Fart",
+   "uncertain": []
   },
   {
    "card_id": "swashbuckler_red",
@@ -1705,7 +2222,10 @@
    "cost": 4,
    "unlocked_at_rank": 5,
    "effect": "Warcry: Attracts all enemies in range for 10sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Swashbuckler_Red"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Swashbuckler_Red",
+   "uncertain": []
   },
   {
    "card_id": "swordsman_garrison",
@@ -1716,7 +2236,10 @@
    "cost": 5,
    "unlocked_at_rank": 4,
    "effect": "Charged: Deals damage to units in front of him.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Swordsman_Garrison"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Swordsman_Garrison",
+   "uncertain": []
   },
   {
    "card_id": "terrance_mephesto",
@@ -1727,7 +2250,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Flying Bomber who deals area damage.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Terrance_Mephesto"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Terrance_Mephesto",
+   "uncertain": []
   },
   {
    "card_id": "terrance_and_phillip",
@@ -1738,7 +2264,10 @@
    "cost": 4,
    "unlocked_at_rank": 15,
    "effect": "Two buddies that fart in the face of adversity.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Terrance_and_Phillip"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Terrance_and_Phillip",
+   "uncertain": []
   },
   {
    "card_id": "the_amazingly_randy",
@@ -1749,7 +2278,10 @@
    "cost": 4,
    "unlocked_at_rank": 20,
    "effect": "Charged: Summons two magic cocks from thin air.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Amazingly_Randy"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Amazingly_Randy",
+   "uncertain": []
   },
   {
    "card_id": "the_chomper",
@@ -1760,18 +2292,24 @@
    "cost": 2,
    "unlocked_at_rank": 2,
    "effect": "Damage and freezes enemies on contact.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Chomper"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Chomper",
+   "uncertain": []
   },
   {
-   "card_id": "the_c",
-   "name": "The C***",
+   "card_id": "the_coon",
+   "name": "The Coon",
    "theme": "Superheroes",
    "class": "Tank",
    "rarity": "Epic",
    "cost": 5,
    "unlocked_at_rank": 1,
    "effect": "Teamwork: Get +x attack for each other superhero ally on the battlefield.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Coon"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Coon",
+   "uncertain": []
   },
   {
    "card_id": "the_master_ninjew",
@@ -1782,7 +2320,10 @@
    "cost": 3,
    "unlocked_at_rank": 20,
    "effect": "Warcry: +x attack to all other allies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Master_Ninjew"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/The_Master_Ninjew",
+   "uncertain": []
   },
   {
    "card_id": "thunderbird",
@@ -1793,7 +2334,12 @@
    "cost": 4,
    "unlocked_at_rank": null,
    "effect": "Headhunter. Charged: Automatically strikes nearby enemies, dealing 256 damage.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Thunderbird"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Thunderbird",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "toolshed",
@@ -1804,7 +2350,10 @@
    "cost": 3,
    "unlocked_at_rank": 2,
    "effect": "Charged: spawns in a chomper or defuses a trap",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Toolshed"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Toolshed",
+   "uncertain": []
   },
   {
    "card_id": "towelie",
@@ -1815,7 +2364,10 @@
    "cost": 3,
    "unlocked_at_rank": 9,
    "effect": "Aura: Whenver a enemy is in the range of Towelie, they are slowed.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Towelie"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Towelie",
+   "uncertain": []
   },
   {
    "card_id": "transmogrify",
@@ -1826,7 +2378,10 @@
    "cost": 5,
    "unlocked_at_rank": 15,
    "effect": "Transforms Target enemy into a worthless rat",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Transmogrify"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Transmogrify",
+   "uncertain": []
   },
   {
    "card_id": "tupperware",
@@ -1837,7 +2392,10 @@
    "cost": 4,
    "unlocked_at_rank": 1,
    "effect": "Immune to abilities, status effects, and spells.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Tupperware"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Tupperware",
+   "uncertain": []
   },
   {
    "card_id": "underpants_gnomes",
@@ -1848,7 +2406,10 @@
    "cost": 2,
    "unlocked_at_rank": 15,
    "effect": "Three sneaky underwear collectors",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Underpants_Gnomes"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Underpants_Gnomes",
+   "uncertain": []
   },
   {
    "card_id": "unholy_combustion",
@@ -1859,7 +2420,10 @@
    "cost": 5,
    "unlocked_at_rank": 20,
    "effect": "Deal massive damage to an enemy, deal damage to its surrounding enemies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Unholy_Combustion"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Unholy_Combustion",
+   "uncertain": []
   },
   {
    "card_id": "visitors",
@@ -1870,7 +2434,10 @@
    "cost": 3,
    "unlocked_at_rank": 35,
    "effect": "Visitors from another planet",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Visitors"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Visitors",
+   "uncertain": []
   },
   {
    "card_id": "war_hero_ned",
@@ -1881,7 +2448,10 @@
    "cost": 3,
    "unlocked_at_rank": 7,
    "effect": "When Ned attacks, he heals the closest allied tank by half of his attack.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/War_Hero_Ned"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/War_Hero_Ned",
+   "uncertain": []
   },
   {
    "card_id": "warboy_tweek",
@@ -1892,7 +2462,10 @@
    "cost": 3,
    "unlocked_at_rank": 20,
    "effect": "Warcry: Speed up all allies for x-y sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Warboy_Tweek"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Warboy_Tweek",
+   "uncertain": []
   },
   {
    "card_id": "witch_doctor_tolkien",
@@ -1903,7 +2476,10 @@
    "cost": 4,
    "unlocked_at_rank": 35,
    "effect": "Charged: Drains Health from nearby enemies.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Witch_Doctor_Tolkien"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Witch_Doctor_Tolkien",
+   "uncertain": []
   },
   {
    "card_id": "witch_garrison",
@@ -1914,7 +2490,12 @@
    "cost": 4,
    "unlocked_at_rank": null,
    "effect": "Charged: Slow down enemies in front of him for 10sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Witch_Garrison"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Witch_Garrison",
+   "uncertain": [
+    "unlocked_at_rank"
+   ]
   },
   {
    "card_id": "wonder_tweek",
@@ -1925,7 +2506,10 @@
    "cost": 4,
    "unlocked_at_rank": 6,
    "effect": "Warcry: Creates a tornado ahead of him that damages and pulls enemies for 5 sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Wonder_Tweek"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Wonder_Tweek",
+   "uncertain": []
   },
   {
    "card_id": "woodland_critters",
@@ -1936,7 +2520,10 @@
    "cost": 4,
    "unlocked_at_rank": 8,
    "effect": "Charged: Kills the closest ally you own, gains their attack (Up to 40) and current health (Up to 315).",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Woodland_Critters"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Woodland_Critters",
+   "uncertain": []
   },
   {
    "card_id": "youth_pastor_craig",
@@ -1947,7 +2534,10 @@
    "cost": 3,
    "unlocked_at_rank": 35,
    "effect": "Warcry: When the microphone hits, prevents enemy New Kid from casting Spells for 30sec.",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Youth_Pastor_Craig"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Youth_Pastor_Craig",
+   "uncertain": []
   },
   {
    "card_id": "zen_cartman",
@@ -1958,7 +2548,10 @@
    "cost": 3,
    "unlocked_at_rank": 10,
    "effect": "Charged: Attracts nearby enemies. Namaste",
-   "source": "https://southparkphonedestroyer.fandom.com/wiki/Zen_Cartman"
+   "collectible": true,
+   "kind": "card",
+   "source": "https://southparkphonedestroyer.fandom.com/wiki/Zen_Cartman",
+   "uncertain": []
   }
  ]
 }

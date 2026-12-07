@@ -1,59 +1,107 @@
-# SPPD Modder (Phone Destroyer Canvas)
+# SPPD Modder
 
-A plugin manager for experimenting with **South Park: Phone Destroyer 5.4.2** on a **private
-server you operate**. Inspired by Canvas (Sky Modloader): one central manager, separate plugins
-you can switch on and off, each with its own settings.
+A plugin framework and local practice sandbox for **South Park: Phone Destroyer 5.4.2**,
+inspired by Canvas (Sky Modloader): one central manager, separate plugins you can switch on
+and off, each with its own settings.
 
-Unlike Canvas for Sky, this Canvas does **not** inject code into the game. It runs on your
-computer, shows a web page, and changes test data through an admin interface on your private
-server. Why, and what was found in the 5.4.2 game files: see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+SPPD Modder does **not** modify, patch or inject code into the game. It runs as its own program
+(on a computer or as an Android app), and changes data only in its own local sandbox, or on a
+private server through an admin interface the server's operator provides. It refuses to connect
+to the publisher's official services. Background: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-It refuses to connect to the publisher's official services.
+**What is in it (0.3.1)**
 
-**What is in it (0.3.0)**
-
-- **SPPD Sandbox**: a local, isolated practice world with 178 cards, decks, currencies and
-  materials, upgrades and simulated battle energy, with its own local tester tokens.
+- **SPPD Sandbox**: a local, isolated practice world: 174 collectible cards (plus 4 summoned
+  units), decks, currencies and materials, upgrades and simulated battle energy, with its own
+  local tester tokens. Every mechanic is labelled as documented (fan wiki) or assumed.
   [docs/SANDBOX.md](docs/SANDBOX.md)
 - **Plugins** with a documented, versioned API and persistent settings and storage.
   [docs/PLUGIN_API.md](docs/PLUGIN_API.md)
 - **Hosts**: browser, Android app, and an optional Android overlay over Phone Destroyer, all
   showing the same pages. [docs/HOST_API.md](docs/HOST_API.md)
 - Research on in-game integration: [docs/INTEGRATION.md](docs/INTEGRATION.md)
+- Manual test checklist and known limitations: [docs/TESTING.md](docs/TESTING.md)
 
 ## Install
 
+### Android
+
+1. Download [`apk/SPPD-Modder.apk`](apk/SPPD-Modder.apk) on the phone (on GitHub: open the file,
+   then *Download raw file*).
+2. Open it. Android asks to allow installing apps from your browser or file manager: allow it,
+   then tap **Install**.
+3. Open **SPPD Modder**. The first start takes a few seconds while it unpacks.
+
+Needs Android 7.0 or newer on a 64-bit phone. Updating: install the new APK over the old one;
+your sandbox and settings are kept. Optional game overlay: [docs/ANDROID.md](docs/ANDROID.md).
+
+### Computer (Windows, macOS, Linux)
+
 1. Install **Python 3.9 or newer** from https://www.python.org/downloads/
-   (on Windows, tick "Add Python to PATH" in the installer).
-2. Download this `PhoneDestroyerCanvas` folder.
-3. Nothing else is required. Optional, for the Game Files Inspector's entry list:
-   ```bash
-   python -m pip install UnityPy
-   ```
-
-## Run
-
-Open a terminal (Windows: *Command Prompt*) in the `PhoneDestroyerCanvas` folder and run:
+   (on Windows, tick *Add Python to PATH* in the installer).
+2. Download this repository: on GitHub, **Code → Download ZIP**, then unzip it.
+3. Open a terminal (Windows: *Command Prompt*) in the unzipped folder and run:
 
 ```bash
 python canvas.py
 ```
 
 Your browser opens http://127.0.0.1:8765. Press **Ctrl+C** in the terminal to stop.
-(Use `python3` instead of `python` on macOS/Linux if needed. Another port: `python canvas.py --port 8766`.)
+(On macOS/Linux use `python3` if `python` is not found.) Nothing else is required; optionally
+`python -m pip install UnityPy` for the Game Files Inspector's entry list.
 
-## Android app
+## What works offline, and what needs a server
 
-**Download:** [`apk/SPPD-Modder.apk`](apk/SPPD-Modder.apk). Copy it to the phone, open it and allow
-"install unknown apps" for your file manager or browser when Android asks.
+| Feature | Offline (sandbox) | Needs a private server |
+|---|---|---|
+| Sandbox page: collection, decks, upgrades, wallet, battle energy, settings | yes | – |
+| Plugins (Card Lab, Test Resources, Energy Lab, Server Inspector) on sandbox data | yes | – |
+| Local tester tokens, permissions, change log | yes | – |
+| Android app and overlay (detection, menu button, panel) | yes | – |
+| Game Files Inspector (reads your own copy of the game files; computer only) | yes | – |
+| The same plugins on a real test account | – | yes: a server with the admin API and a **tester token from its operator** |
+| Anything inside the running game | not possible: SPPD Modder does not change the game | – |
 
-The app contains Canvas and its own Python, so nothing else is needed. It does **not** modify,
-patch or inject anything into the game; it is a separate app that talks to your private server's
-admin API, exactly like the computer version.
+The sandbox never contacts any server, and sandbox tokens (`sbx_…`) are refused if pasted into a
+server connection. Switching plugins to a server is explicit (**Connection**) and is shown in
+the header and on the sandbox page.
 
-Optional: **Game overlay…** in the app shows a small SP menu button over Phone Destroyer while
-the game is open (needs *Usage access* and *Display over other apps*). Details, limits and how
-to build it yourself: [docs/ANDROID.md](docs/ANDROID.md).
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| *"python" is not recognized* (Windows) | Reinstall Python with *Add Python to PATH*, or use `py canvas.py`. |
+| *Address already in use* | SPPD Modder is already running, or another program uses the port: `python canvas.py --port 8766`. |
+| The browser does not open | Open http://127.0.0.1:8765 yourself (or start with `--no-browser` and open it). |
+| Page says *missing or wrong session secret* | The program was restarted: reload the page. |
+| Android: *App not installed* | Uninstall an SPPD Modder built and signed by someone else first (Android refuses a different signing key), then install again. |
+| Android: stays on *Starting SPPD Modder…* or shows an error | Close it from the recent-apps screen and open it again; if the error repeats, note the text shown. |
+| Overlay button does not appear | In **Game overlay…** check both permissions say *granted* and the switch is on; use **Show the menu button now** to test it; on Xiaomi/Huawei/Oppo also allow *pop-up windows* / background running for SPPD Modder. See [docs/TESTING.md](docs/TESTING.md). |
+| Plugin is *incompatible* | Its page says which server operation is missing: the connected server does not offer it. |
+| *Connection: unauthorized* / *forbidden* | The token is wrong, revoked, expired or does not allow that action. Sandbox: see **Sandbox → Access**. Server: ask its operator. |
+| *this is a local sandbox token* | An `sbx_` token only works in the sandbox. A server needs a tester token from its operator. |
+| A notice says *the sandbox file was damaged* | The old file was kept as `world.damaged-….json` in the sandbox folder and a fresh sandbox started. |
+| *The sandbox access file is damaged* | Delete `data/sandbox/authority.json` (on Android: clear the app's storage); a new local token is created. |
+| Start completely fresh | Computer: delete the `data` folder. Android: *Settings → Apps → SPPD Modder → Storage → Clear storage*. |
+
+Error details are in the **Error log** at the bottom of the plugin page and in `data/logs/canvas.log`.
+
+## Known limitations
+
+- **Game data** comes from the community fan wiki, not from the game: it may differ from 5.4.2.
+  19 collectible cards have fields the wiki leaves empty (marked "?"). Maximum level 7, 3 s
+  energy regeneration, upgrade costs and starting balances are **assumptions** (changeable).
+  Combat, abilities, card stats, the match clock, ranks and packs are not simulated.
+- **Overtime** is switched by hand in a sandbox battle; there is no 3-minute match clock.
+- **Android overlay** is a separate window above the game: it cannot see into the game or
+  change it, and some phone makers' battery or pop-up settings can block it. It has been tested
+  with Robolectric (Android framework on a computer), not yet on a physical phone.
+- **Game Files Inspector** cannot read the game's files on the phone (Android forbids it); use it
+  on a computer.
+- **Plugins added on the phone** are replaced when the app updates; add them to `plugins/` here
+  and rebuild.
+- **Servers** must implement [docs/ADMIN_API.md](docs/ADMIN_API.md); nothing works against a
+  server without it, and the official servers are refused.
 
 ## Using it
 
@@ -108,9 +156,19 @@ Details: [docs/WRITING_PLUGINS.md](docs/WRITING_PLUGINS.md).
 
 ## Tests
 
+Automated tests (sandbox rules, catalogue, security, plugins):
+
 ```bash
 python -m unittest -v
 ```
+
+Android tests (detection, overlay, service; run on the computer with Robolectric):
+
+```bash
+cd android && ./gradlew testDebugUnitTest -PbuildPython=python3.13
+```
+
+Manual checks on a real phone: [docs/TESTING.md](docs/TESTING.md).
 
 ## Folder layout
 
@@ -124,7 +182,7 @@ tools/                    reference admin API server, card database fetcher
 android/                  the Android app (Gradle project)
 apk/                      the built Android app
 server-extension/sppdps/  admin API + player store for SPPDPS (TypeScript)
-docs/                     architecture, admin API, plugin guide
+docs/                     architecture, APIs, sandbox, Android, testing
 tests/                    automated tests
 data/                     created on first start: config, logs, sandbox data (not shared)
 ```

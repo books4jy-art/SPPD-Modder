@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.sppdmodder"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
@@ -30,11 +30,27 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // Robolectric downloads an Android runtime jar on first use. Where Maven Central is
+                // not reachable, pass a mirror:  -ProbolectricRepo=https://...
+                findProperty("robolectricRepo")?.let { repo ->
+                    it.systemProperty("robolectric.dependency.repo.url", repo.toString())
+                }
+            }
+        }
+    }
+
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/canvasAssets"))
 }
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // Robolectric runs the overlay and detection code on the JVM (no emulator needed).
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
 }
 
 chaquopy {

@@ -27,8 +27,8 @@ class SandboxConnector(Connector):
             self.store = get_store(self.world_path)
         except (OSError, ValueError) as exc:
             raise ConnectorError(f"could not open the sandbox file {self.world_path}: {exc}")
-        self.authority.ensure_default(DEFAULT_PLAYER)
         try:
+            self.authority.ensure_default(DEFAULT_PLAYER)
             self.access = self.authority.identify(self.authority.credentials().get("token", ""))
         except AccessDenied as exc:
             raise ConnectorError(str(exc), code=exc.code)

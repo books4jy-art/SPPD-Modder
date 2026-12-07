@@ -18,6 +18,17 @@ public final class OverlayPrefs {
             {"Sandbox: collection", "/sandbox", "tab=collection"},
     };
 
+    /** The same page without compact mode, for the full app ("plugin=card_lab&compact=1" -> "plugin=card_lab"). */
+    public static String fullAppFragment(String fragment) {
+        StringBuilder out = new StringBuilder();
+        for (String part : fragment.split("&")) {
+            if (part.isEmpty() || part.equals("compact=1")) continue;
+            if (out.length() > 0) out.append('&');
+            out.append(part);
+        }
+        return out.toString();
+    }
+
     private final SharedPreferences p;
 
     public OverlayPrefs(Context context) {

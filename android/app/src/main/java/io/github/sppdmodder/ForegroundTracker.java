@@ -12,6 +12,24 @@ public final class ForegroundTracker {
 
     public enum Change { NONE, GAME_OPENED, GAME_CLOSED }
 
+    // android.app.usage.UsageEvents.Event types (values are part of the public Android API).
+    static final int EVENT_ACTIVITY_RESUMED = 1;   // MOVE_TO_FOREGROUND before Android 10
+    static final int EVENT_ACTIVITY_PAUSED = 2;    // MOVE_TO_BACKGROUND before Android 10
+    static final int EVENT_ACTIVITY_STOPPED = 23;  // Android 10+
+
+    /** Maps a usage event type to MOVED_TO_FOREGROUND, MOVED_TO_BACKGROUND or 0 (ignore). */
+    public static int classify(int usageEventType) {
+        switch (usageEventType) {
+            case EVENT_ACTIVITY_RESUMED:
+                return MOVED_TO_FOREGROUND;
+            case EVENT_ACTIVITY_PAUSED:
+            case EVENT_ACTIVITY_STOPPED:
+                return MOVED_TO_BACKGROUND;
+            default:
+                return 0;
+        }
+    }
+
     private final String watched;
     private String current;
     private boolean watchedInFront;
@@ -28,6 +46,7 @@ public final class ForegroundTracker {
 
     /** Feeds one usage event, oldest first. */
     public void onEvent(String packageName, int type) {
+        if (packageName == null) return;
         if (type == MOVED_TO_FOREGROUND) {
             current = packageName;
         } else if (type == MOVED_TO_BACKGROUND && packageName != null && packageName.equals(current)) {

@@ -44,6 +44,26 @@ public class ForegroundTrackerTest {
     }
 
     @Test
+    public void usageEventTypesAreClassified() {
+        assertEquals(MOVED_TO_FOREGROUND, ForegroundTracker.classify(1));
+        assertEquals(MOVED_TO_BACKGROUND, ForegroundTracker.classify(2));
+        assertEquals(MOVED_TO_BACKGROUND, ForegroundTracker.classify(23)); // ACTIVITY_STOPPED
+        assertEquals(0, ForegroundTracker.classify(5));  // configuration change: ignored
+    }
+
+    @Test
+    public void gameCrashOrForceStopHandsTheScreenToAnotherApp() {
+        ForegroundTracker t = new ForegroundTracker(GAME);
+        t.onEvent(GAME, MOVED_TO_FOREGROUND);
+        t.settle();
+        // The game process dies without a pause event; Android resumes the launcher.
+        t.onEvent("com.android.launcher", MOVED_TO_FOREGROUND);
+        assertEquals(GAME_CLOSED, t.settle());
+        t.onEvent(null, MOVED_TO_FOREGROUND); // malformed event: ignored
+        assertEquals(NONE, t.settle());
+    }
+
+    @Test
     public void lateBackgroundEventOfAnotherAppDoesNotHideTheGame() {
         ForegroundTracker t = new ForegroundTracker(GAME);
         t.onEvent(GAME, MOVED_TO_FOREGROUND);

@@ -6,6 +6,8 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.error
+import urllib.request
 from datetime import date
 from pathlib import Path
 
@@ -196,10 +198,17 @@ class SandboxAuthorityTests(unittest.TestCase):
         token = self.auth.credentials()["token"]
         server = make_server(SandboxStore(self.tmp / "other" / "world.json"), "operator-token", port=0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_address[1]}"
         try:
+            # SPPD Modder refuses to send it at all...
             with self.assertRaises(ConnectorError) as ctx:
-                HttpAdminConnector(f"http://127.0.0.1:{server.server_address[1]}", token).connect()
-            self.assertEqual(ctx.exception.code, "unauthorized")
+                HttpAdminConnector(url, token)
+            self.assertEqual(ctx.exception.code, "sandbox_token")
+            # ...and a server that is sent it anyway (by another tool) does not accept it.
+            req = urllib.request.Request(url + "/admin/v1/capabilities", headers={"Authorization": "Bearer " + token})
+            with self.assertRaises(urllib.error.HTTPError) as http:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(http.exception.code, 401)
         finally:
             server.shutdown()
             server.server_close()

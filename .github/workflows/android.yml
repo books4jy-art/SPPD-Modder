@@ -21,6 +21,9 @@ jobs:
       - name: Run Canvas tests
         run: python -m unittest -v
       - uses: android-actions/setup-android@v3
+      - name: Android tests (Robolectric)
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest -PbuildPython=python3.13
       - name: Build APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug -PbuildPython=python3.13

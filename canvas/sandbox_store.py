@@ -9,13 +9,14 @@ It never contacts any server.
 """
 
 import copy
+import hashlib
 import json
 import os
 import threading
 import time
 from pathlib import Path
 
-from .game import catalog, economy, energy, rules
+from .game import catalog, economy, energy, facts, rules
 
 SCHEMA = 2
 DEFAULT_PLAYER = "test-player-1"
@@ -45,6 +46,21 @@ def _require(params: dict, name: str, kind=str):
     return value
 
 
+MAX_ID_LENGTH = 40
+
+
+def _require_id(params: dict, name: str) -> str:
+    """A player, deck or tester id: 1-40 visible characters."""
+    value = _require(params, name).strip()
+    if not value or len(value) > MAX_ID_LENGTH or not value.isprintable():
+        raise OpError("bad_request", f"'{name}' must be 1 to {MAX_ID_LENGTH} visible characters")
+    return value
+
+
+def catalog_fingerprint() -> str:
+    return hashlib.sha256(catalog.DATA_FILE.read_bytes()).hexdigest()[:16]
+
+
 def default_settings() -> dict:
     return {
         "max_card_level": catalog.DEFAULT_MAX_LEVEL,
@@ -68,6 +84,8 @@ def new_world() -> dict:
                    "game_version": "5.4.2"},
         "card_source": f"{cards['source']} Fetched {cards['fetched']}.",
         "card_catalog": cards["cards"],
+        "catalog_fingerprint": catalog_fingerprint(),
+        "notices": [],
         "resource_types": economy.resource_types(),
         "resource_labels": economy.resource_labels(),
         "settings": default_settings(),
@@ -83,15 +101,69 @@ class SandboxStore:
         self.path = Path(path)
         self._lock = threading.RLock()
         self.world = None
+        self.load_notice = ""
         if self.path.exists():
-            world = json.loads(self.path.read_text(encoding="utf-8"))
-            if world.get("schema") != SCHEMA:
+            try:
+                world = json.loads(self.path.read_text(encoding="utf-8"))
+                if not isinstance(world, dict) or not isinstance(world.get("players"), dict):
+                    raise ValueError("not a sandbox world")
+            except (ValueError, UnicodeDecodeError) as exc:
+                # A damaged file (e.g. the phone died while saving): keep it, start a new world.
+                backup = self.path.with_name(f"{self.path.stem}.damaged-{int(time.time())}.json")
+                os.replace(self.path, backup)
+                self.load_notice = f"The sandbox file was damaged ({exc}); it was kept as {backup.name} and a new sandbox was started."
+                world = None
+            if world is not None and world.get("schema") != SCHEMA:
                 # Older practice data (placeholder cards): keep a copy, start a new world.
                 os.replace(self.path, self.path.with_name(self.path.stem + f".v{world.get('schema', 1)}.json"))
                 world = None
             self.world = world
         if self.world is None:
             self.reset()
+            if self.load_notice:
+                self.world["notices"].append(self.load_notice)
+                self._save()
+        else:
+            self._sync_catalog()
+
+    def _sync_catalog(self):
+        """After an app update brings a corrected card list, bring this saved world up to date:
+        renamed cards keep their owner's level and copies; cards no longer listed are removed
+        from collections, decks and battles, with a notice."""
+        if self.world.get("catalog_fingerprint") == catalog_fingerprint():
+            return
+        with self._lock:
+            data = json.loads(catalog.DATA_FILE.read_text(encoding="utf-8"))
+            renamed = data.get("renamed", {})
+            fresh = catalog.load_catalog(self.world["settings"]["max_card_level"])
+            by_id = catalog.index(fresh["cards"])
+            dropped = set()
+            for player in self.world["players"].values():
+                kept = []
+                for entry in player["cards"]:
+                    entry["card_id"] = renamed.get(entry["card_id"], entry["card_id"])
+                    card = by_id.get(entry["card_id"])
+                    if card is None or not card.get("collectible", True):
+                        dropped.add(entry["card_id"])
+                    else:
+                        kept.append(entry)
+                player["cards"] = kept
+                for deck in player["decks"]:
+                    ids = [renamed.get(c, c) for c in deck["card_ids"]]
+                    dropped.update(c for c in ids if c not in by_id or not by_id[c].get("collectible", True))
+                    deck["card_ids"] = [c for c in ids if c in by_id and by_id[c].get("collectible", True)]
+                battle = player.get("battle")
+                if battle and any(renamed.get(c, c) not in by_id
+                                  for c in battle["hand"] + battle["queue"] + [u["card_id"] for u in battle["field"]]):
+                    player["battle"] = None
+            self.world["card_catalog"] = fresh["cards"]
+            self.world["card_source"] = f"{fresh['source']} Fetched {fresh['fetched']}."
+            self.world["catalog_fingerprint"] = catalog_fingerprint()
+            note = f"The card list was updated ({len(fresh['cards'])} entries)."
+            if dropped:
+                note += " Removed from collections and decks (no longer collectible cards): " + ", ".join(sorted(dropped)) + "."
+            self.world.setdefault("notices", []).append(note)
+            self._save()
 
     # Persistence --------------------------------------------------------------------------
 
@@ -167,6 +239,7 @@ class SandboxStore:
         return rules.effective(self.world["rules"], player.get("rules"))
 
     def _create_player(self, player_id: str, name: str) -> dict:
+        name = str(name)[:60]
         if player_id in self.world["players"]:
             raise OpError("bad_request", f"player '{player_id}' already exists")
         s = self.world["settings"]
@@ -192,7 +265,7 @@ class SandboxStore:
         return self._player(params)["profile"]
 
     def _player_create(self, params):
-        player = self._create_player(_require(params, "player_id"), str(params.get("name") or "Test Player"))
+        player = self._create_player(_require_id(params, "player_id"), str(params.get("name") or "Test Player"))
         self._save()
         return player["profile"]
 
@@ -224,6 +297,9 @@ class SandboxStore:
         if entry is None:
             entry = {"card_id": card["card_id"], "level": 1, "copies": 0}
             player["cards"].append(entry)
+        if not card.get("collectible", True) and (copies or 0) > 0:
+            raise OpError("bad_request", f"{card['name']} is a summoned unit created by other cards; "
+                                         "it cannot be collected")
         if level is not None:
             entry["level"] = level
         if copies is not None:
@@ -242,8 +318,14 @@ class SandboxStore:
 
     def _player_decks_set(self, params):
         player = self._player(params)
-        deck_id = _require(params, "deck_id")
+        deck_id = _require_id(params, "deck_id")
         card_ids = _require(params, "card_ids", list)
+        if not all(isinstance(c, str) for c in card_ids):
+            raise OpError("bad_request", "card_ids must be a list of card ids")
+        by_id_all = catalog.index(self.world["card_catalog"])
+        summons = [by_id_all[c]["name"] for c in card_ids if c in by_id_all and not by_id_all[c].get("collectible", True)]
+        if summons:
+            raise OpError("bad_request", "summoned units cannot be put in a deck: " + ", ".join(summons))
         s = self.world["settings"]
         by_id = catalog.index(self.world["card_catalog"])
         if s.get("enforce_deck_rules", True):
@@ -263,7 +345,7 @@ class SandboxStore:
         if deck is None:
             deck = {"deck_id": deck_id}
             player["decks"].append(deck)
-        deck["name"] = str(params.get("name", deck.get("name", deck_id)))
+        deck["name"] = str(params.get("name", deck.get("name", deck_id)))[:60]
         deck["card_ids"] = list(card_ids)
         deck["warnings"] = warnings
         self._save()
@@ -350,12 +432,15 @@ class SandboxStore:
             "battle.start": self._own_battle_start, "battle.play": self._own_battle_play,
             "battle.defeat": self._own_battle_defeat, "battle.refill": self._own_battle_refill,
             "battle.overtime": self._own_battle_overtime, "battle.end": self._own_battle_end,
+            "notices.clear": self._own_notices_clear,
         }
 
     def owner_action(self, action: str, params: dict):
         handler = self.owner_actions().get(action)
         if handler is None:
             raise OpError("unknown_op", f"unknown sandbox action '{action}'")
+        if not isinstance(params, dict):
+            raise OpError("bad_request", "parameters must be an object")
         with self._lock:
             try:
                 handler(params)
@@ -364,7 +449,10 @@ class SandboxStore:
             return self.view(params.get("player_id") or DEFAULT_PLAYER)
 
     def _own_unlock(self, params):
-        return self._player_cards_set({**params, "copies": max(1, int(params.get("copies") or 1))})
+        copies = params.get("copies", 1)
+        if isinstance(copies, bool) or not isinstance(copies, int) or copies < 1:
+            raise OpError("bad_request", "copies must be a whole number of at least 1")
+        return self._player_cards_set({**params, "copies": copies})
 
     def _own_remove(self, params):
         return self._player_cards_set({**params, "remove": True})
@@ -422,6 +510,12 @@ class SandboxStore:
                     raise OpError("bad_request", f"{key} must be an object")
                 value = self._check_mapping(key, value)
             s[key] = value
+        if "resource_caps" in values:
+            # A new limit also applies to balances already above it.
+            for player in self.world["players"].values():
+                for r, cap in s["resource_caps"].items():
+                    if cap > 0 and player["resources"].get(r, 0) > cap:
+                        player["resources"][r] = cap
         if "max_card_level" in values:
             for card in self.world["card_catalog"]:
                 card["max_level"] = s["max_card_level"]
@@ -449,6 +543,10 @@ class SandboxStore:
             return {rarity: {k: whole(row.get(k, 0), f"{rarity} {k}") for k in ("coins",) + economy.MATERIAL_TIERS}
                     for rarity, row in value.items() if rarity in catalog.RARITIES}
         return value
+
+    def _own_notices_clear(self, params):
+        self.world["notices"] = []
+        self._save()
 
     def _own_world_reset(self, params):
         self.reset()
@@ -510,6 +608,7 @@ class SandboxStore:
                 "players": self._players_list({}),
                 "player": None,
                 "now": time.time(),
+                "notices": list(self.world.get("notices", [])),
             }
             if player is not None:
                 p = copy.deepcopy(player)

@@ -72,7 +72,7 @@ class Plugin(CanvasPlugin):
             {"id": "remove", "label": "Remove card", "description": "Take a card out of the player's collection.",
              "params": [card, player], "confirm": "Remove this card from the player's collection?"},
             {"id": "give_all", "label": "Give every card",
-             "description": "Give the player one copy of every card in the catalogue (cards they own keep their level).",
+             "description": "Give the player one copy of every collectible card in the catalogue (cards they own keep their level).",
              "params": [{"key": "max_level", "type": "bool", "label": "Also raise every card to its maximum level",
                          "default": False}, player],
              "confirm": "Change every card in the player's collection?" if self.ctx.settings["confirm_bulk"] else None},
@@ -124,6 +124,8 @@ class Plugin(CanvasPlugin):
             owned = {c["card_id"]: c for c in server.call("player.cards.get", player_id=player_id)}
             changed = 0
             for card in self._catalog():
+                if card.get("collectible") is False:
+                    continue  # summoned units (catalogues that say so) cannot be owned
                 cid = card.get("card_id")
                 current = owned.get(cid)
                 level = card.get("max_level", 1) if params["max_level"] else (

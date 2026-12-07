@@ -42,7 +42,14 @@ public class OverlaySettingsActivity extends Activity {
     }
 
     static boolean permissionsGranted(Context c) {
-        return hasUsageAccess(c) && canDrawOverlays(c);
+        return missingPermission(c) == null;
+    }
+
+    /** null if detection and overlay can work, otherwise what is missing. */
+    static String missingPermission(Context c) {
+        if (!hasUsageAccess(c)) return "usage access is off";
+        if (!canDrawOverlays(c)) return "display over other apps is off";
+        return null;
     }
 
     static boolean gameInstalled(Context c) {
@@ -138,6 +145,25 @@ public class OverlaySettingsActivity extends Activity {
         root.addView(page);
 
         button("Reset menu button position", v -> prefs.setBubble(0, 300));
+
+        text("Testing", 17);
+        button("Show the menu button now for 1 minute (preview)", v -> {
+            if (!permissionsGranted(this)) {
+                android.widget.Toast.makeText(this, "Grant both permissions first", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            GameWatchService.preview(this);
+            moveTaskToBack(true); // go to the home screen so the button can be seen
+        });
+        GameWatchService.Status st = GameWatchService.STATUS;
+        String seen = st.lastPoll == 0 ? "never"
+                : ((System.currentTimeMillis() - st.lastPoll) / 1000) + " s ago";
+        text("Detection running: " + (st.running ? "yes" : "no")
+                + "\nLast check: " + seen
+                + "\nApp in front at the last check: " + (st.lastForeground.isEmpty() ? "unknown" : st.lastForeground)
+                + "\nPhone Destroyer in front: " + (st.gameInFront ? "yes" : "no")
+                + (st.problem.isEmpty() ? "" : "\nPaused because " + st.problem)
+                + "\n\nReopen this screen to refresh.", 13);
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(root);

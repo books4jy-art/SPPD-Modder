@@ -83,7 +83,16 @@ class SandboxAuthority:
     def testers(self) -> list:
         if not self.file.exists():
             return []
-        return json.loads(self.file.read_text(encoding="utf-8")).get("testers", [])
+        try:
+            data = json.loads(self.file.read_text(encoding="utf-8"))
+            testers = data["testers"]
+            if not isinstance(testers, list) or not all(isinstance(t, dict) and "name" in t for t in testers):
+                raise ValueError
+            return testers
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+            # Never guess access from a damaged file: refuse everything until it is fixed.
+            raise AccessDenied("unauthorized", f"the sandbox access file {self.file} is damaged; delete it to "
+                                               "start again with a new local token")
 
     def _save(self, testers: list):
         _write_json(self.file, {"testers": testers}, private=True)
@@ -91,7 +100,11 @@ class SandboxAuthority:
     def credentials(self) -> dict:
         if not self.credentials_file.exists():
             return {}
-        return json.loads(self.credentials_file.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(self.credentials_file.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (ValueError, UnicodeDecodeError):
+            return {}  # treated as "no token": requests are refused, nothing is guessed
 
     def _store_credentials(self, name: str, token: str):
         _write_json(self.credentials_file, {"tester": name, "token": token}, private=True)
@@ -107,17 +120,24 @@ class SandboxAuthority:
     def issue(self, name: str, players: list, allow: list, limits: dict, expires: str = "") -> str:
         """Creates (or replaces) a tester identity and makes it the one Canvas uses."""
         name = str(name).strip()
-        if not name:
-            raise ValueError("a tester needs a name")
+        if not name or len(name) > 40 or not name.isprintable():
+            raise ValueError("a tester needs a name of 1 to 40 visible characters")
+        if not isinstance(players, list) or not isinstance(allow, list):
+            raise ValueError("players and allow must be lists")
         players = [str(p).strip() for p in players if str(p).strip()]
         if not players:
             raise ValueError("a tester needs at least one player")
+        if any(len(p) > 40 or not p.isprintable() for p in players):
+            raise ValueError("player ids must be 1 to 40 visible characters")
         unknown = [g for g in allow if g not in GROUPS]
         if unknown:
             raise ValueError("unknown groups: " + ", ".join(unknown))
         clean_limits = self._clean_limits(limits)
         if expires:
-            date.fromisoformat(expires)  # raises ValueError if malformed
+            try:
+                date.fromisoformat(expires)
+            except (ValueError, TypeError):
+                raise ValueError("expiry must be a date like 2027-01-31")
         token = new_token()
         with self._lock:
             testers = [t for t in self.testers() if t["name"] != name]
@@ -133,7 +153,12 @@ class SandboxAuthority:
         out = {}
         for key, value in (limits or {}).items():
             if key == "resource_limits":
-                out[key] = {str(r): int(v) for r, v in (value or {}).items() if int(v) >= 0}
+                if not isinstance(value, dict):
+                    raise ValueError("resource_limits must be an object")
+                for r, v in value.items():
+                    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                        raise ValueError(f"the limit for {r} must be a whole number of at least 0")
+                out[key] = {str(r): v for r, v in value.items()}
             elif key in DEFAULT_LIMITS:
                 if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                     raise ValueError(f"limit {key} must be a whole number of at least 0")
@@ -191,14 +216,18 @@ class SandboxAuthority:
     # Checking requests --------------------------------------------------------------------
 
     def identify(self, token: str, today: date = None) -> dict:
-        if not token:
+        if not isinstance(token, str) or not token:
             raise AccessDenied("unauthorized", "no sandbox token: issue one under Sandbox → Access")
         digest = hash_token(token)
         for t in self.testers():
             if hmac.compare_digest(digest, t.get("token_sha256", "")):
                 if not t.get("enabled", True):
                     raise AccessDenied("unauthorized", f"the sandbox token for '{t['name']}' was revoked")
-                if t.get("expires") and (today or date.today()) > date.fromisoformat(t["expires"]):
+                try:
+                    expired = bool(t.get("expires")) and (today or date.today()) > date.fromisoformat(t["expires"])
+                except (ValueError, TypeError):
+                    expired = True  # unreadable expiry: treat as expired
+                if expired:
                     raise AccessDenied("unauthorized", f"the sandbox token for '{t['name']}' has expired")
                 return {"role": "tester", "name": t["name"], "players": list(t["players"]),
                         "ops": expand(t.get("allow", [])),

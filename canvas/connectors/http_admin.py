@@ -27,12 +27,28 @@ def check_base_url(base_url: str) -> str:
     return base_url.rstrip("/")
 
 
+SANDBOX_TOKEN_PREFIX = "sbx_"
+
+
+def check_token(token: str, extra_header: str = "") -> str:
+    """Refuses local sandbox tokens and tokens that cannot be sent safely in a header."""
+    token = (token or "").strip()
+    if token.startswith(SANDBOX_TOKEN_PREFIX) or SANDBOX_TOKEN_PREFIX in (extra_header or ""):
+        raise ConnectorError(
+            "this is a local sandbox token (it starts with 'sbx_'). It only works in SPPD Modder's own "
+            "sandbox and is never sent to a server. Ask the server's operator for a tester token.",
+            code="sandbox_token")
+    if any(ord(c) < 33 or ord(c) == 127 for c in token):
+        raise ConnectorError("the token contains spaces or control characters", code="bad_config")
+    return token
+
+
 class HttpAdminConnector(Connector):
     type_name = "http_admin"
 
     def __init__(self, base_url: str, token: str, timeout: float = 10, extra_header: str = ""):
         self.base_url = check_base_url(base_url)
-        self.token = token or ""
+        self.token = check_token(token, extra_header)
         self.timeout = float(timeout or 10)
         self.extra_header = None
         if extra_header:

@@ -62,7 +62,7 @@ class PluginTests(unittest.TestCase):
         # ...and accepted after giving every card.
         m.run_action("card_lab", "give_all", {"max_level": True, "player_id": ""})
         owned = {c["card_id"]: c for c in self.call("player.cards.get", player_id="test-player-1")}
-        self.assertEqual(len(owned), len(CARDS))
+        self.assertEqual(len(owned), len([c for c in CARDS if c.get("collectible", True)]))
         self.assertTrue(all(c["level"] == 7 for c in owned.values()))
         deck = m.run_action("card_lab", "save_deck",
                             {"deck_id": "d1", "name": "D", "card_ids": f"{SPELL}, {TANK}", "player_id": ""})

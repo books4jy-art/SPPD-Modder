@@ -106,3 +106,12 @@ table.simple input { width: 90px; font: inherit; }
 body.sandbox main.sb-main { display: block; max-width: none; margin: 0; }
 body.sandbox nav.tabs { background: none; box-shadow: none; clip-path: none; transform: none; padding: 0; width: auto; }
 body.sandbox .panel { overflow-x: auto; }
+
+/* Certainty markers */
+.card .unsure { position: absolute; top: 2px; right: 22px; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--warn, #e0a000); color: #000; font-size: 11px; font-weight: bold; line-height: 15px; text-align: center; }
+.unsure-text { color: var(--warn, #b07800); font-weight: bold; font-size: 12px; }
+.card.summon { border-style: dashed; }
+.fact-tag { font-size: 10.5px; font-weight: bold; padding: 1px 6px; border-radius: 8px; vertical-align: middle; text-transform: uppercase; }
+.fact-tag.documented { background: #cfe8cf; color: #1d5a1d; }
+.fact-tag.assumption { background: #ffe2a8; color: #6b4a00; }
