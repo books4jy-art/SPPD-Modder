@@ -7,13 +7,48 @@
   "api_version": 1,
   "framework": ">=0.1.0",
   "entry": "plugin.py",
-  "requires_capabilities": ["cards.catalog", "player.cards.get", "player.cards.set"],
-  "optional_capabilities": ["player.decks.get", "player.decks.set", "server.rules.get"],
+  "requires_capabilities": [
+    "cards.catalog",
+    "player.cards.get",
+    "player.cards.set"
+  ],
+  "optional_capabilities": [
+    "player.rules.get",
+    "player.decks.get",
+    "player.decks.set",
+    "server.rules.get"
+  ],
   "settings": [
-    {"key": "theme_filter", "type": "choice", "label": "Show theme", "default": "all",
-     "choices": ["all", "adv", "fan", "mys", "sci", "sup", "gen", "neutral"],
-     "help": "Filter the catalogue table by card theme (as named by your server)."},
-    {"key": "default_level", "type": "int", "label": "Level for newly given cards", "default": 1, "min": 1, "max": 99},
-    {"key": "confirm_bulk", "type": "bool", "label": "Ask before changing many cards at once", "default": true}
+    {
+      "key": "theme_filter",
+      "type": "choice",
+      "label": "Show theme",
+      "default": "all",
+      "choices": [
+        "all",
+        "adv",
+        "fan",
+        "mys",
+        "sci",
+        "sup",
+        "gen",
+        "neutral"
+      ],
+      "help": "Filter the catalogue table by card theme (as named by your server)."
+    },
+    {
+      "key": "default_level",
+      "type": "int",
+      "label": "Level for newly given cards",
+      "default": 1,
+      "min": 1,
+      "max": 99
+    },
+    {
+      "key": "confirm_bulk",
+      "type": "bool",
+      "label": "Ask before changing many cards at once",
+      "default": true
+    }
   ]
 }

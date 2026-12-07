@@ -38,6 +38,22 @@ class ServerAccess:
         return self._manager.server_call(op, params)
 
     @property
+    def access(self) -> dict:
+        """What the server says this connection may do, e.g. {"role": "tester", "players": [...],
+        "limits": {...}}. Empty if the server does not say (older servers, the sandbox)."""
+        return dict(self._manager.server_access)
+
+    def limit(self, name: str):
+        """A tester limit such as "max_card_level", or None if there is none."""
+        value = (self._manager.server_access.get("limits") or {}).get(name)
+        return value if isinstance(value, int) else None
+
+    def resource_limit(self, resource: str):
+        """The most of `resource` this connection may set, or None if unlimited."""
+        own = ((self._manager.server_access.get("limits") or {}).get("resource_limits") or {}).get(resource)
+        return own if isinstance(own, int) else self.limit("max_resource_amount")
+
+    @property
     def player_id(self) -> str:
         """The test player chosen in the connection settings (may be empty)."""
         return self._manager.config.connection().get("player_id", "")

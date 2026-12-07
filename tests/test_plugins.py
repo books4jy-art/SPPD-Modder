@@ -91,3 +91,36 @@ class PluginTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TesterAccessTests(unittest.TestCase):
+    """Plugins respect per-account rules and the limits a tester token reports."""
+
+    setUp = PluginTests.setUp
+    tearDown = PluginTests.tearDown
+    call = PluginTests.call
+
+    def test_per_account_rules_only_change_that_player(self):
+        out = self.m.run_action("test_resources", "rule", {"rule": "ignore_resource_costs", "value": True, "player_id": ""})
+        self.assertIn("test-player-1", out[0]["title"])
+        self.assertFalse(self.call("server.rules.get")["ignore_resource_costs"])
+        self.assertTrue(self.call("player.rules.get", player_id="test-player-1")["ignore_resource_costs"])
+        # The account rule lets this player's deck use unowned cards.
+        self.call("player.rules.set", player_id="test-player-1", rule="allow_any_card_in_decks", value=True)
+        self.m.run_action("card_lab", "save_deck",
+                          {"deck_id": "d1", "name": "D", "card_ids": "sample_spell", "player_id": ""})
+
+    def test_limits_from_tester_access(self):
+        self.m.server_access = {"role": "tester", "name": "t", "players": ["test-player-1"],
+                                "limits": {"max_card_level": 3, "max_resource_amount": 500,
+                                           "resource_limits": {"cash": 50}}}
+        self.m.run_action("card_lab", "give_all", {"max_level": True, "player_id": ""})
+        levels = {c["level"] for c in self.call("player.cards.get", player_id="test-player-1")}
+        self.assertEqual(levels, {3})
+        with self.assertRaises(PluginRequestError):
+            self.m.run_action("card_lab", "set_level", {"card_id": "sample_tank", "level": 4, "player_id": ""})
+        with self.assertRaises(PluginRequestError):
+            self.m.run_action("test_resources", "set", {"resource": "cash", "amount": 51, "player_id": ""})
+        out = self.m.run_action("test_resources", "preset", {"preset": "large", "player_id": ""})
+        self.assertEqual(out[0]["items"]["cash"], 50)
+        self.assertEqual(out[0]["items"]["coins"], 500)

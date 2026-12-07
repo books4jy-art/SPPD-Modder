@@ -5,7 +5,7 @@ an administrative API (see docs/ADMIN_API.md) and never modifies the game client
 """
 
 # Version of the framework itself. Plugins can require a minimum version in plugin.json.
-FRAMEWORK_VERSION = "0.1.0"
+FRAMEWORK_VERSION = "0.2.0"
 
 # Version of the Python interface plugins are written against (canvas.plugin_api).
 # A plugin whose "api_version" differs is reported as incompatible instead of being loaded.

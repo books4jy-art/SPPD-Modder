@@ -112,6 +112,7 @@ class PluginManager:
         self.connection_error = ""
         self.server_info = {}
         self.server_capabilities = set()
+        self.server_access = {}
 
     # Startup and shutdown -------------------------------------------------------------------
 
@@ -415,12 +416,15 @@ class PluginManager:
             self.connection_ok = False
             self.server_info = {}
             self.server_capabilities = set()
+            self.server_access = {}
             try:
                 connector = make_connector(self.config.connection(), self.data_dir)
                 info = connector.connect()
                 self.connector = connector
                 self.server_info = info.get("server", {})
                 self.server_capabilities = set(info.get("capabilities", []))
+                access = info.get("access")
+                self.server_access = access if isinstance(access, dict) else {}
                 self.connection_ok = True
                 self.connection_error = ""
                 server_game = str(self.server_info.get("game_version", "") or "")
@@ -430,6 +434,15 @@ class PluginManager:
                         "connection",
                         f"the server reports game version {server_game} but Canvas is set to {ours}; "
                         "change it under Game settings if the server is right",
+                        level="warning",
+                    )
+                allowed = self.server_access.get("players")
+                player_id = self.config.connection().get("player_id", "")
+                if self.server_access.get("role") == "tester" and isinstance(allowed, list) and player_id not in allowed:
+                    self.errors.record(
+                        "connection",
+                        f"this tester token only works for: {', '.join(map(str, allowed)) or 'no players'}; "
+                        f"set the test player under Connection",
                         level="warning",
                     )
                 self.errors.info("connection", f"connected: {connector.describe()}")
@@ -451,6 +464,7 @@ class PluginManager:
             "description": self.connector.describe() if self.connector else "",
             "server": self.server_info,
             "capabilities": sorted(self.server_capabilities),
+            "access": self.server_access,
             "settings": {
                 "type": conn.get("type"),
                 "base_url": conn.get("base_url"),

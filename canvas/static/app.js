@@ -57,7 +57,10 @@ function renderHeader() {
   box.replaceChildren(
     el("span", { class: "dot " + (c.ok ? "ok" : "bad") }),
     c.ok ? `Connected: ${c.description}` : `Not connected${c.error ? " — " + c.error : ""}`,
-    c.settings.player_id ? ` · player ${c.settings.player_id}` : ""
+    c.settings.player_id ? ` · player ${c.settings.player_id}` : "",
+    c.ok && c.access && c.access.role === "tester"
+      ? ` · tester token "${c.access.name}" (${(c.access.players || []).join(", ") || "no players"})` : "",
+    c.ok && c.access && c.access.role === "admin" ? " · admin token" : ""
   );
   document.getElementById("game-summary").textContent =
     `Game ${c.game.version || "?"}${c.game.files_dir ? " · files set" : ""}`;

@@ -70,7 +70,12 @@ set the environment variable `CANVAS_ADMIN_TOKEN` before starting Canvas.
 ## Server side (SPPDPS)
 
 `server-extension/sppdps/` adds the admin API and a player store to an SPPDPS server. See its
-README for the two files to copy and the `.env` setting.
+README for the files to copy and the `.env` setting.
+
+If you are a tester rather than the operator, the operator can give you a **tester token**: it
+works only on your test account, within limits they choose, and every change is logged for them.
+Canvas shows what your token allows in the header and in Server Inspector, and the plugins stay
+within those limits.
 
 ## Try the admin API connection without a game server
 

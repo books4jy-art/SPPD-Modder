@@ -87,6 +87,11 @@ class Plugin(CanvasPlugin):
             })
         return actions
 
+    def _level_cap(self) -> int:
+        """The highest level the connection allows (a tester token can set a limit)."""
+        cap = self.ctx.server.limit("max_card_level")
+        return cap if cap is not None else 10**9
+
     def run_action(self, action_id, params):
         server = self.ctx.server
         player_id = self._player(params)
@@ -94,7 +99,7 @@ class Plugin(CanvasPlugin):
         if action_id == "give":
             card_def = self._card_def(params["card_id"].strip())
             level = params["level"] or self.ctx.settings["default_level"]
-            level = min(level, card_def.get("max_level", level))
+            level = min(level, card_def.get("max_level", level), self._level_cap())
             owned = {c["card_id"]: c for c in server.call("player.cards.get", player_id=player_id)}
             copies = owned.get(card_def["card_id"], {}).get("copies", 0) + params["copies"]
             entry = server.call("player.cards.set", player_id=player_id, card_id=card_def["card_id"],
@@ -106,6 +111,8 @@ class Plugin(CanvasPlugin):
             max_level = card_def.get("max_level")
             if max_level and params["level"] > max_level:
                 raise ActionError(f"{card_def['card_id']} goes up to level {max_level}.")
+            if params["level"] > self._level_cap():
+                raise ActionError(f"Your tester token allows card levels up to {self._level_cap()}.")
             entry = server.call("player.cards.set", player_id=player_id, card_id=card_def["card_id"], level=params["level"])
             return [{"type": "kv", "title": "Level changed", "items": entry}]
 
@@ -121,6 +128,7 @@ class Plugin(CanvasPlugin):
                 current = owned.get(cid)
                 level = card.get("max_level", 1) if params["max_level"] else (
                     current["level"] if current else min(self.ctx.settings["default_level"], card.get("max_level", 99)))
+                level = min(level, self._level_cap())
                 copies = max(1, current.get("copies", 0)) if current else 1
                 server.call("player.cards.set", player_id=player_id, card_id=cid, copies=copies, level=level)
                 changed += 1

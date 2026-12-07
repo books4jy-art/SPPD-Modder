@@ -33,6 +33,8 @@ export interface Player {
   decks: Deck[];
   resources: Record<string, number>;
   energy: Energy;
+  /** Development rules for this account only (on top of the server-wide rules). */
+  rules?: Partial<DevRules>;
 }
 
 export interface DevRules {
@@ -48,9 +50,21 @@ export interface World {
   players: Record<string, Player>;
 }
 
+export const RULE_NAMES = ["ignore_resource_costs", "ignore_energy_costs", "allow_any_card_in_decks"] as const;
+
+/**
+ * The rules that apply to one player: a rule is on if it is on server-wide OR for this account.
+ * Game routes should use this when they check costs, energy and deck ownership.
+ */
+export function effectiveRules(world: World, player: Player): DevRules {
+  const out = { ...world.rules };
+  for (const name of RULE_NAMES) out[name] = Boolean(world.rules[name] || player.rules?.[name]);
+  return out;
+}
+
 /** An error whose message is safe to show to the admin user. */
 export class StoreError extends Error {
-  constructor(public code: "bad_request" | "not_found", message: string) {
+  constructor(public code: "bad_request" | "not_found" | "forbidden", message: string) {
     super(message);
   }
 }

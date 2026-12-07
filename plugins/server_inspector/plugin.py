@@ -26,6 +26,16 @@ class Plugin(CanvasPlugin):
         server = self.ctx.server
         info = server.call("server.info")
         blocks = [{"type": "kv", "title": "Server", "items": info if isinstance(info, dict) else {"info": info}}]
+        access = server.access
+        if access.get("role") == "tester":
+            limits = access.get("limits") or {}
+            items = {"token": access.get("name", ""), "players": ", ".join(map(str, access.get("players") or []))}
+            items.update({k: v for k, v in limits.items() if k != "resource_limits"})
+            for res, value in (limits.get("resource_limits") or {}).items():
+                items[f"max {res}"] = value
+            blocks.append({"type": "kv", "title": "What your tester token allows", "items": items})
+        elif access.get("role") == "admin":
+            blocks.append({"type": "notice", "level": "info", "text": "Connected with the server's admin token: no limits."})
         if not server.player_id:
             blocks.append({"type": "notice", "level": "info",
                            "text": "No test player is chosen. Set 'Test player ID' under Connection, "

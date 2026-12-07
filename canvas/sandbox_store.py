@@ -98,6 +98,8 @@ class SandboxStore:
             "player.resources.set": self._player_resources_set,
             "player.energy.get": self._player_energy_get,
             "player.energy.set": self._player_energy_set,
+            "player.rules.get": self._player_rules_get,
+            "player.rules.set": self._player_rules_set,
             "server.rules.get": self._rules_get,
             "server.rules.set": self._rules_set,
         }
@@ -135,6 +137,28 @@ class SandboxStore:
         rules[rule] = value
         self._save()
         return rules
+
+    def _effective_rules(self, player) -> dict:
+        rules = dict(self._rules_get({}))
+        for name, value in (player.get("rules") or {}).items():
+            rules[name] = bool(rules.get(name) or value)
+        return rules
+
+    def _player_rules_get(self, params):
+        player = self._player(params)
+        return {**self._effective_rules(player), "account_only": dict(player.get("rules") or {})}
+
+    def _player_rules_set(self, params):
+        player = self._player(params)
+        rule = _require(params, "rule")
+        if rule not in self._rules_get(params):
+            raise OpError("bad_request", f"unknown rule '{rule}'")
+        value = params.get("value")
+        if not isinstance(value, bool):
+            raise OpError("bad_request", "value must be true or false")
+        player.setdefault("rules", {})[rule] = value
+        self._save()
+        return self._player_rules_get(params)
 
     def _server_info(self, params):
         return self.world["server"]
@@ -187,7 +211,7 @@ class SandboxStore:
         unknown = [c for c in card_ids if c not in known]
         if unknown:
             raise OpError("bad_request", f"unknown card ids: {', '.join(map(str, unknown))}")
-        if not self._rules_get(params).get("allow_any_card_in_decks"):
+        if not self._effective_rules(player).get("allow_any_card_in_decks"):
             owned = {c["card_id"] for c in player["cards"] if c.get("copies", 0) > 0}
             missing = [c for c in card_ids if c not in owned]
             if missing:

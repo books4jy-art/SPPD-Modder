@@ -7,11 +7,34 @@
   "api_version": 1,
   "framework": ">=0.1.0",
   "entry": "plugin.py",
-  "requires_capabilities": ["player.energy.get", "player.energy.set"],
-  "optional_capabilities": ["server.rules.get", "server.rules.set"],
+  "requires_capabilities": [
+    "player.energy.get",
+    "player.energy.set"
+  ],
+  "optional_capabilities": [
+    "player.rules.get",
+    "player.rules.set",
+    "server.rules.get",
+    "server.rules.set"
+  ],
   "settings": [
-    {"key": "profile_1", "type": "string", "label": "Profile 'Fast testing' (max,regen seconds)", "default": "99,5"},
-    {"key": "profile_2", "type": "string", "label": "Profile 'Normal' (max,regen seconds)", "default": "3,3600"},
-    {"key": "profile_3", "type": "string", "label": "Profile 'Scarce' (max,regen seconds)", "default": "1,14400"}
+    {
+      "key": "profile_1",
+      "type": "string",
+      "label": "Profile 'Fast testing' (max,regen seconds)",
+      "default": "99,5"
+    },
+    {
+      "key": "profile_2",
+      "type": "string",
+      "label": "Profile 'Normal' (max,regen seconds)",
+      "default": "3,3600"
+    },
+    {
+      "key": "profile_3",
+      "type": "string",
+      "label": "Profile 'Scarce' (max,regen seconds)",
+      "default": "1,14400"
+    }
   ]
 }

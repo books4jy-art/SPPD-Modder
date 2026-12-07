@@ -12,6 +12,13 @@ reachable from trusted machines, and protected by a long random token.
 Every request carries `Authorization: Bearer <token>`. A wrong or missing token gets HTTP 401
 with error code `unauthorized`.
 
+A server may offer two kinds of token:
+
+- **Admin token**: everything. For the server's operator.
+- **Tester token**: limited by the operator to named player accounts, a set of operations and
+  maximum amounts. A request outside those limits gets HTTP 403 with error code `forbidden` and
+  changes nothing. The SPPDPS extension implements this (see `server-extension/sppdps/README.md`).
+
 ## `GET /admin/v1/capabilities`
 
 ```json
@@ -20,12 +27,17 @@ with error code `unauthorized`.
   "result": {
     "admin_api_version": 1,
     "server": {"name": "My SPPD server", "version": "0.3", "environment": "development", "game_version": "5.4.2"},
-    "capabilities": ["server.info", "players.list", "player.get", "player.resources.get", "player.resources.set"]
+    "capabilities": ["server.info", "players.list", "player.get", "player.resources.get", "player.resources.set"],
+    "access": {"role": "tester", "name": "alice", "players": ["test-player-1"],
+               "limits": {"max_resource_amount": 50000, "resource_limits": {"cash": 500}, "max_card_level": 5}}
   }
 }
 ```
 
-List only the operations you actually implement. Canvas switches off plugins that need others.
+List only the operations you actually implement, and for a tester token only the ones it may use.
+`access` is optional. When present, Canvas shows it, warns if the chosen test player is not in
+`players`, and the plugins stay within `limits` (`max_resource_amount`, `resource_limits`,
+`max_card_level`, `max_card_copies`, `max_energy`, `min_regen_seconds`, `max_regen_seconds`). Canvas switches off plugins that need others.
 `game_version` is optional; Canvas warns if it differs from the version set in Canvas.
 
 ## `POST /admin/v1/op/<operation>`
@@ -42,7 +54,7 @@ Failure (any HTTP 4xx/5xx status):
 {"ok": false, "error": {"code": "bad_request", "message": "amount cannot be negative"}}
 ```
 
-Error codes: `unauthorized` (401), `bad_request` (400), `not_found` (404), `unknown_op` (404),
+Error codes: `unauthorized` (401), `forbidden` (403), `bad_request` (400), `not_found` (404), `unknown_op` (404),
 `server_error` (500). The message is shown to the user as written.
 
 ## Operations
@@ -64,12 +76,16 @@ All `player.*` operations take `player_id` (text).
 | `player.energy.get` | `player_id` | `{current, max, regen_seconds}` |
 | `player.energy.set` | `player_id, current?, max?, regen_seconds?` | energy after the change |
 | `player.create` | `player_id, name?` | the new profile |
+| `player.rules.get` | `player_id` | the rules that apply to this player, plus `account_only: {rule: true/false}` |
+| `player.rules.set` | `player_id, rule, value` | as `player.rules.get`, after the change |
 | `server.rules.get` | – | `{rule_name: true/false}` |
 | `server.rules.set` | `rule, value` (true/false) | all rules after the change |
 
 Development rules used by the included plugins: `ignore_resource_costs`, `ignore_energy_costs`,
-`allow_any_card_in_decks`. The server decides what they do; the sandbox only stores them (and
-respects `allow_any_card_in_decks` when saving decks).
+`allow_any_card_in_decks`. A rule applies to a player if it is on server-wide (`server.rules.*`,
+every player) **or** for that account (`player.rules.*`, one player). The plugins use the
+per-account form when the server offers it. The server decides what the rules do; the sandbox
+only stores them (and respects `allow_any_card_in_decks` when saving decks).
 
 Field names in results may include extra fields; plugins show what they receive. Resource and
 theme names are whatever your server uses (the game files use theme codes `Adv`, `Fan`, `Mys`,
