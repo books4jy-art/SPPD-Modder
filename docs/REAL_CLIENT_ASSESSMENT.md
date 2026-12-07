@@ -60,6 +60,22 @@ Every statement is labelled:
 **Conclusion:** the only authorised source of real game state is the server, and only with its
 operator's permission.
 
+**Package metadata of the user's copy [Verified].** Read from the plain-text package `manifest.json`
+the user supplied (December 2026). Only the declared metadata was read. The binaries, IL2CPP
+metadata and signature files were not opened.
+
+| Field | Value |
+|---|---|
+| Package | `com.ubisoft.dragonfire` |
+| Version | 5.4.2 (version code 257) |
+| SDK | min 24, target 36 |
+| Splits | base plus `config.arm64_v8a` (64-bit ARM only) |
+| Relevant permissions | `INTERNET`, `ACCESS_NETWORK_STATE`, `com.android.vending.CHECK_LICENSE`, `BILLING`, push messaging |
+
+The client declares a Play licence check (`CHECK_LICENSE`). SPPD Modder does not touch it, and
+whether a private-server client passes it is outside this project. The manifest declares no
+exported interface meant for other apps.
+
 ## 3. SPPD Modder modules reusable without modification
 
 | Module | Reusable as is? | Notes |
