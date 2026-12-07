@@ -10,6 +10,17 @@ server. Why, and what was found in the 5.4.2 game files: see [docs/ARCHITECTURE.
 
 It refuses to connect to the publisher's official services.
 
+**What is in it (0.3.0)**
+
+- **SPPD Sandbox**: a local, isolated practice world with 178 cards, decks, currencies and
+  materials, upgrades and simulated battle energy, with its own local tester tokens.
+  [docs/SANDBOX.md](docs/SANDBOX.md)
+- **Plugins** with a documented, versioned API and persistent settings and storage.
+  [docs/PLUGIN_API.md](docs/PLUGIN_API.md)
+- **Hosts**: browser, Android app, and an optional Android overlay over Phone Destroyer, all
+  showing the same pages. [docs/HOST_API.md](docs/HOST_API.md)
+- Research on in-game integration: [docs/INTEGRATION.md](docs/INTEGRATION.md)
+
 ## Install
 
 1. Install **Python 3.9 or newer** from https://www.python.org/downloads/
@@ -38,8 +49,11 @@ Your browser opens http://127.0.0.1:8765. Press **Ctrl+C** in the terminal to st
 
 The app contains Canvas and its own Python, so nothing else is needed. It does **not** modify,
 patch or inject anything into the game; it is a separate app that talks to your private server's
-admin API, exactly like the computer version. Details, limits and how to build it yourself:
-[docs/ANDROID.md](docs/ANDROID.md).
+admin API, exactly like the computer version.
+
+Optional: **Game overlay…** in the app shows a small SP menu button over Phone Destroyer while
+the game is open (needs *Usage access* and *Display over other apps*). Details, limits and how
+to build it yourself: [docs/ANDROID.md](docs/ANDROID.md).
 
 ## Using it
 
@@ -48,8 +62,8 @@ admin API, exactly like the computer version. Details, limits and how to build i
 - **Game settings**: the game version your server runs (default 5.4.2) and, optionally, the
   location of your copy of the game's data folder (`Android/data/com.ubisoft.dragonfire`).
 - **Connection**:
-  - *Sandbox* (default): practice data stored in `data/sandbox/world.json`. Placeholder cards,
-    not real game data. Use it to try plugins.
+  - *Sandbox* (default): the local SPPD Sandbox in `data/sandbox/` (open it with the
+    **Sandbox** button). Use it to try plugins; it never contacts a server.
   - *Private server admin API*: your server's address and admin token. The server must implement
     [docs/ADMIN_API.md](docs/ADMIN_API.md).
 - **Error log** at the bottom; the same messages go to `data/logs/canvas.log`.
@@ -102,9 +116,11 @@ python -m unittest -v
 
 ```
 canvas.py                 start here
-canvas/                   the framework (manager, settings, connectors, web page)
+canvas/                   the core (manager, settings, connectors, host API, web pages)
+canvas/game/              game systems: cards, decks, currencies, energy, rules (no UI)
+canvas/data/              card database (from the fan wiki)
 plugins/                  one folder per plugin
-tools/                    reference admin API server
+tools/                    reference admin API server, card database fetcher
 android/                  the Android app (Gradle project)
 apk/                      the built Android app
 server-extension/sppdps/  admin API + player store for SPPDPS (TypeScript)

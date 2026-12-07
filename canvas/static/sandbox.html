@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="canvas-secret" content="__CANVAS_SECRET__">
+<title>SPPD Sandbox</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/sandbox.css">
+</head>
+<body class="sandbox">
+<header>
+  <h1>SPPD Sandbox</h1>
+  <span class="badge-local" title="Everything here is stored in data/sandbox on this device. It never contacts any server.">Local sandbox · isolated</span>
+  <label class="conn">Player <select id="player-select"></select></label>
+  <span id="plugin-link" class="conn"></span>
+  <a class="btn-link" href="/">Plugins</a>
+</header>
+
+<div id="wallet" class="wallet" aria-label="Wallet"></div>
+
+<nav id="tabs" class="tabs" role="tablist">
+  <button data-tab="collection">Collection</button>
+  <button data-tab="decks">Decks</button>
+  <button data-tab="battle">Battle</button>
+  <button data-tab="energy">Energy &amp; rules</button>
+  <button data-tab="settings">Sandbox settings</button>
+  <button data-tab="access">Access</button>
+</nav>
+
+<main id="view" class="sb-main"></main>
+
+<footer class="sb-footer muted" id="source"></footer>
+
+<dialog id="card-dialog"><div id="card-detail"></div></dialog>
+<script src="/static/sandbox.js"></script>
+</body>
+</html>

@@ -438,6 +438,12 @@ class PluginManager:
                     )
                 allowed = self.server_access.get("players")
                 player_id = self.config.connection().get("player_id", "")
+                if (self.config.connection().get("type", "sandbox") == "sandbox" and isinstance(allowed, list)
+                        and allowed and player_id not in allowed):
+                    # Local sandbox: configure the plugins' test player from the sandbox token.
+                    player_id = str(allowed[0])
+                    self.config.set_connection({"player_id": player_id})
+                    self.errors.info("connection", f"sandbox test player set to {player_id}")
                 if self.server_access.get("role") == "tester" and isinstance(allowed, list) and player_id not in allowed:
                     self.errors.record(
                         "connection",

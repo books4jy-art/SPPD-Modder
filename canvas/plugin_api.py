@@ -8,6 +8,9 @@ Plugins must only reach the server through `self.ctx.server.call(...)`: that is 
 framework enforces the operations each plugin declared and reports what the server lacks.
 """
 
+import json
+import os
+import threading
 from pathlib import Path
 
 from .connectors.base import ConnectorError, MissingCapability
@@ -59,6 +62,48 @@ class ServerAccess:
         return self._manager.config.connection().get("player_id", "")
 
 
+class PluginStorage:
+    """Small persistent key/value store for a plugin's own state (not its settings).
+
+    Values must be JSON-compatible. Saved to data/plugins/<id>/storage.json after every change,
+    so they survive restarts, plugin reloads and app updates.
+    """
+
+    def __init__(self, path: Path):
+        self._path = Path(path)
+        self._lock = threading.Lock()
+        try:
+            data = json.loads(self._path.read_text(encoding="utf-8"))
+            self._data = data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            self._data = {}
+
+    def get(self, key: str, default=None):
+        with self._lock:
+            return json.loads(json.dumps(self._data.get(key, default)))
+
+    def set(self, key: str, value):
+        text = json.dumps(value)  # raises TypeError for values that cannot be stored
+        with self._lock:
+            self._data[key] = json.loads(text)
+            self._save()
+
+    def delete(self, key: str):
+        with self._lock:
+            if self._data.pop(key, None) is not None:
+                self._save()
+
+    def all(self) -> dict:
+        with self._lock:
+            return json.loads(json.dumps(self._data))
+
+    def _save(self):
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self._path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self._data, indent=1), encoding="utf-8")
+        os.replace(tmp, self._path)
+
+
 class PluginContext:
     """Everything the framework gives a plugin."""
 
@@ -67,6 +112,7 @@ class PluginContext:
         self.manifest = manifest
         self.data_dir = data_dir  # a folder the plugin may use for its own files
         self.settings = settings  # current settings values (kept up to date by the framework)
+        self.storage = PluginStorage(Path(data_dir) / "storage.json")  # the plugin's own saved state
         declared = set(manifest.get("requires_capabilities", [])) | set(manifest.get("optional_capabilities", []))
         self.server = ServerAccess(manager, plugin_id, declared)
         self._errors = manager.errors

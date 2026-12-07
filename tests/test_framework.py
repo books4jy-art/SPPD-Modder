@@ -20,6 +20,7 @@ from canvas.errors import ErrorLog  # noqa: E402
 from canvas.plugin_manager import (DISABLED, ENABLED, ERROR, INCOMPATIBLE, INVALID,  # noqa: E402
                                    PluginManager, PluginRequestError)
 from canvas.sandbox_store import SandboxStore  # noqa: E402
+from canvas.game.economy import DEFAULT_STARTING  # noqa: E402
 from canvas.web import CanvasWebServer  # noqa: E402
 from tools.reference_admin_server import make_server  # noqa: E402
 
@@ -93,7 +94,7 @@ class ManagerTests(Base):
         self.assertEqual(m.records["server_inspector"].state, ENABLED)
         self.assertTrue(m.panel("server_inspector"))
         result = m.run_action("server_inspector", "view_player", {"what": "Resources", "player_id": "test-player-1"})
-        self.assertEqual(result[0]["items"]["coins"], 100)
+        self.assertEqual(result[0]["items"]["coins"], DEFAULT_STARTING["coins"])
 
     def test_enabled_state_persists(self):
         write_plugin(self.plugins, "alpha", {"requires_capabilities": ["player.resources.get"]})
@@ -103,7 +104,7 @@ class ManagerTests(Base):
         again = PluginManager(self.plugins, self.data, ConfigStore(self.data / "config.json"), self.errors)
         again.start()
         self.assertEqual(again.records["alpha"].state, ENABLED)
-        self.assertEqual(again.run_action("alpha", "res", {})["coins"], 100)
+        self.assertEqual(again.run_action("alpha", "res", {})["coins"], DEFAULT_STARTING["coins"])
 
     def test_invalid_and_ignored_plugins(self):
         bad = self.plugins / "broken"

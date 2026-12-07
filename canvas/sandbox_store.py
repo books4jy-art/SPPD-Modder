@@ -1,48 +1,29 @@
-"""A small practice "server" kept in a JSON file.
+"""The local SPPD sandbox: a practice game world kept in one JSON file.
 
-It implements the operations of the admin API contract (docs/ADMIN_API.md) so that plugins can
-be written and tested before a real private server offers that API. Both the "sandbox"
-connection type and tools/reference_admin_server.py use it.
+It implements the admin API operations (docs/ADMIN_API.md), so plugins work with it exactly as
+with a private server, and adds owner actions used by the sandbox page (unlock and upgrade cards,
+build decks, adjust the wallet, play a battle). The game rules themselves live in canvas/game/.
 
-The card catalogue and players here are PLACEHOLDER SAMPLE DATA. They are not taken from the
-game and do not describe real cards, stats or balance.
+The sandbox is isolated: it only ever reads and writes its own file (data/sandbox/world.json).
+It never contacts any server.
 """
 
 import copy
 import json
 import os
 import threading
+import time
 from pathlib import Path
 
-SAMPLE_WORLD = {
-    "server": {"name": "Canvas sandbox", "version": "1", "environment": "sandbox"},
-    "card_catalog": [
-        {"card_id": "sample_tank", "name": "Sample Tank", "rarity": "common", "theme": "neutral",
-         "cost": 4, "max_level": 7},
-        {"card_id": "sample_ranged", "name": "Sample Ranged", "rarity": "rare", "theme": "neutral",
-         "cost": 3, "max_level": 7},
-        {"card_id": "sample_spell", "name": "Sample Spell", "rarity": "epic", "theme": "neutral",
-         "cost": 2, "max_level": 7},
-        {"card_id": "sample_legend", "name": "Sample Legend", "rarity": "legendary", "theme": "neutral",
-         "cost": 6, "max_level": 7},
-    ],
-    "resource_types": ["coins", "cash", "upgrade_material"],
-    # Development rules. In the sandbox they are only stored; a real server must enforce them.
-    "rules": {"ignore_resource_costs": False, "ignore_energy_costs": False, "allow_any_card_in_decks": False},
-    "players": {
-        "test-player-1": {
-            "profile": {"player_id": "test-player-1", "name": "Test Player", "level": 1},
-            "cards": [{"card_id": "sample_tank", "level": 1, "copies": 1}],
-            "decks": [],
-            "resources": {"coins": 100, "cash": 0, "upgrade_material": 0},
-            "energy": {"current": 3, "max": 3, "regen_seconds": 3600},
-        }
-    },
-}
+from .game import catalog, economy, energy, rules
+
+SCHEMA = 2
+DEFAULT_PLAYER = "test-player-1"
+ENERGY_KEYS = ("current", "max", "regen_seconds")
 
 
 class OpError(Exception):
-    """An operation failed because of bad input; `code` follows docs/ADMIN_API.md."""
+    """An operation failed; `code` follows docs/ADMIN_API.md."""
 
     def __init__(self, code: str, message: str):
         super().__init__(message)
@@ -59,27 +40,79 @@ def _require(params: dict, name: str, kind=str):
         raise OpError("bad_request", f"parameter '{name}' must be text")
     if kind is list and not isinstance(value, list):
         raise OpError("bad_request", f"parameter '{name}' must be a list")
+    if kind is bool and not isinstance(value, bool):
+        raise OpError("bad_request", f"parameter '{name}' must be true or false")
     return value
+
+
+def default_settings() -> dict:
+    return {
+        "max_card_level": catalog.DEFAULT_MAX_LEVEL,
+        "deck_size": catalog.DECK_SIZE,
+        "max_themes": catalog.MAX_THEMES,
+        "hand_size": catalog.HAND_SIZE,
+        "enforce_deck_rules": True,
+        "starting_resources": dict(economy.DEFAULT_STARTING),
+        "resource_caps": {},  # resource -> highest allowed balance (0 or missing = no limit)
+        "upgrade_costs": copy.deepcopy(economy.DEFAULT_UPGRADE_COSTS),
+        "starting_energy": {"current": energy.DEFAULT_START, "max": energy.DEFAULT_MAX,
+                            "regen_seconds": energy.DEFAULT_REGEN_SECONDS},
+    }
+
+
+def new_world() -> dict:
+    cards = catalog.load_catalog()
+    world = {
+        "schema": SCHEMA,
+        "server": {"name": "SPPD Sandbox", "version": str(SCHEMA), "environment": "sandbox",
+                   "game_version": "5.4.2"},
+        "card_source": f"{cards['source']} Fetched {cards['fetched']}.",
+        "card_catalog": cards["cards"],
+        "resource_types": economy.resource_types(),
+        "resource_labels": economy.resource_labels(),
+        "settings": default_settings(),
+        "rules": dict(rules.DEFAULT_RULES),
+        "players": {},
+        "revision": 0,
+    }
+    return world
 
 
 class SandboxStore:
     def __init__(self, path: Path):
-        self.path = path
+        self.path = Path(path)
         self._lock = threading.RLock()
-        if not path.exists():
+        self.world = None
+        if self.path.exists():
+            world = json.loads(self.path.read_text(encoding="utf-8"))
+            if world.get("schema") != SCHEMA:
+                # Older practice data (placeholder cards): keep a copy, start a new world.
+                os.replace(self.path, self.path.with_name(self.path.stem + f".v{world.get('schema', 1)}.json"))
+                world = None
+            self.world = world
+        if self.world is None:
             self.reset()
-        self.world = json.loads(path.read_text(encoding="utf-8"))
+
+    # Persistence --------------------------------------------------------------------------
 
     def reset(self):
         with self._lock:
-            self.world = copy.deepcopy(SAMPLE_WORLD)
+            self.world = new_world()
+            self._create_player(DEFAULT_PLAYER, "Test Player")
             self._save()
 
     def _save(self):
+        self.world["revision"] = self.world.get("revision", 0) + 1
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.world, indent=2), encoding="utf-8")
+        tmp.write_text(json.dumps(self.world, indent=1), encoding="utf-8")
         os.replace(tmp, self.path)
+
+    @property
+    def revision(self) -> int:
+        return self.world.get("revision", 0)
+
+    # Admin API operations -----------------------------------------------------------------
 
     def capabilities(self) -> list:
         return sorted(self._ops())
@@ -89,6 +122,7 @@ class SandboxStore:
             "server.info": self._server_info,
             "players.list": self._players_list,
             "player.get": self._player_get,
+            "player.create": self._player_create,
             "cards.catalog": self._cards_catalog,
             "player.cards.get": self._player_cards_get,
             "player.cards.set": self._player_cards_set,
@@ -111,63 +145,56 @@ class SandboxStore:
         if not isinstance(params, dict):
             raise OpError("bad_request", "parameters must be an object")
         with self._lock:
-            result = handler(params)
-            return copy.deepcopy(result)
+            try:
+                return copy.deepcopy(handler(params))
+            except catalog.RuleError as exc:
+                raise OpError("bad_request", str(exc))
 
-    # Operations ------------------------------------------------------------------------------
-
-    def _player(self, params):
-        player_id = _require(params, "player_id")
+    def _player(self, params_or_id):
+        player_id = params_or_id if isinstance(params_or_id, str) else _require(params_or_id, "player_id")
         player = self.world["players"].get(player_id)
         if player is None:
             raise OpError("not_found", f"no player '{player_id}'")
         return player
 
-    def _rules_get(self, params):
-        return self.world.setdefault("rules", copy.deepcopy(SAMPLE_WORLD["rules"]))
+    def _card(self, card_id: str) -> dict:
+        card = catalog.index(self.world["card_catalog"]).get(card_id)
+        if card is None:
+            raise OpError("not_found", f"no card '{card_id}' in the catalogue")
+        return card
 
-    def _rules_set(self, params):
-        rules = self._rules_get(params)
-        rule = _require(params, "rule")
-        if rule not in rules:
-            raise OpError("bad_request", f"unknown rule '{rule}'")
-        value = params.get("value")
-        if not isinstance(value, bool):
-            raise OpError("bad_request", "value must be true or false")
-        rules[rule] = value
-        self._save()
-        return rules
+    def effective_rules(self, player) -> dict:
+        return rules.effective(self.world["rules"], player.get("rules"))
 
-    def _effective_rules(self, player) -> dict:
-        rules = dict(self._rules_get({}))
-        for name, value in (player.get("rules") or {}).items():
-            rules[name] = bool(rules.get(name) or value)
-        return rules
-
-    def _player_rules_get(self, params):
-        player = self._player(params)
-        return {**self._effective_rules(player), "account_only": dict(player.get("rules") or {})}
-
-    def _player_rules_set(self, params):
-        player = self._player(params)
-        rule = _require(params, "rule")
-        if rule not in self._rules_get(params):
-            raise OpError("bad_request", f"unknown rule '{rule}'")
-        value = params.get("value")
-        if not isinstance(value, bool):
-            raise OpError("bad_request", "value must be true or false")
-        player.setdefault("rules", {})[rule] = value
-        self._save()
-        return self._player_rules_get(params)
+    def _create_player(self, player_id: str, name: str) -> dict:
+        if player_id in self.world["players"]:
+            raise OpError("bad_request", f"player '{player_id}' already exists")
+        s = self.world["settings"]
+        player = {
+            "profile": {"player_id": player_id, "name": name, "level": 1},
+            "cards": [],
+            "decks": [],
+            "resources": {r: int(s["starting_resources"].get(r, 0)) for r in self.world["resource_types"]},
+            "energy": dict(s["starting_energy"]),
+            "rules": {},
+            "battle": None,
+        }
+        self.world["players"][player_id] = player
+        return player
 
     def _server_info(self, params):
-        return self.world["server"]
+        return {**self.world["server"], "card_source": self.world.get("card_source", "")}
 
     def _players_list(self, params):
         return [p["profile"] for p in self.world["players"].values()]
 
     def _player_get(self, params):
         return self._player(params)["profile"]
+
+    def _player_create(self, params):
+        player = self._create_player(_require(params, "player_id"), str(params.get("name") or "Test Player"))
+        self._save()
+        return player["profile"]
 
     def _cards_catalog(self, params):
         return self.world["card_catalog"]
@@ -177,28 +204,38 @@ class SandboxStore:
 
     def _player_cards_set(self, params):
         player = self._player(params)
-        card_id = _require(params, "card_id")
-        card_def = next((c for c in self.world["card_catalog"] if c["card_id"] == card_id), None)
-        if card_def is None:
-            raise OpError("not_found", f"no card '{card_id}' in the catalogue")
-        entry = next((c for c in player["cards"] if c["card_id"] == card_id), None)
-        if entry is None:
-            entry = {"card_id": card_id, "level": 1, "copies": 0}
-            player["cards"].append(entry)
+        card = self._card(_require(params, "card_id"))
+        entry = next((c for c in player["cards"] if c["card_id"] == card["card_id"]), None)
+        if params.get("remove") is True:
+            if entry is not None:
+                player["cards"].remove(entry)
+                self._remove_from_decks(player, card["card_id"])
+                self._save()
+            return {"card_id": card["card_id"], "removed": True}
+        level = copies = None
         if "level" in params:
             level = _require(params, "level", int)
-            if not 1 <= level <= card_def["max_level"]:
-                raise OpError("bad_request", f"level must be between 1 and {card_def['max_level']}")
-            entry["level"] = level
+            if not 1 <= level <= card["max_level"]:
+                raise OpError("bad_request", f"level must be between 1 and {card['max_level']}")
         if "copies" in params:
             copies = _require(params, "copies", int)
             if copies < 0:
                 raise OpError("bad_request", "copies cannot be negative")
+        if entry is None:
+            entry = {"card_id": card["card_id"], "level": 1, "copies": 0}
+            player["cards"].append(entry)
+        if level is not None:
+            entry["level"] = level
+        if copies is not None:
             entry["copies"] = copies
-        if params.get("remove") is True:
-            player["cards"].remove(entry)
         self._save()
         return entry
+
+    @staticmethod
+    def _remove_from_decks(player, card_id):
+        for deck in player["decks"]:
+            if card_id in deck["card_ids"]:
+                deck["card_ids"].remove(card_id)
 
     def _player_decks_get(self, params):
         return self._player(params)["decks"]
@@ -207,11 +244,16 @@ class SandboxStore:
         player = self._player(params)
         deck_id = _require(params, "deck_id")
         card_ids = _require(params, "card_ids", list)
-        known = {c["card_id"] for c in self.world["card_catalog"]}
-        unknown = [c for c in card_ids if c not in known]
-        if unknown:
-            raise OpError("bad_request", f"unknown card ids: {', '.join(map(str, unknown))}")
-        if not self._effective_rules(player).get("allow_any_card_in_decks"):
+        s = self.world["settings"]
+        by_id = catalog.index(self.world["card_catalog"])
+        if s.get("enforce_deck_rules", True):
+            warnings = catalog.check_deck(card_ids, by_id, s["deck_size"], s["max_themes"])
+        else:
+            unknown = [c for c in card_ids if c not in by_id]
+            if unknown:
+                raise OpError("bad_request", f"unknown card ids: {', '.join(map(str, unknown))}")
+            warnings = []
+        if not self.effective_rules(player)["allow_any_card_in_decks"]:
             owned = {c["card_id"] for c in player["cards"] if c.get("copies", 0) > 0}
             missing = [c for c in card_ids if c not in owned]
             if missing:
@@ -223,6 +265,7 @@ class SandboxStore:
             player["decks"].append(deck)
         deck["name"] = str(params.get("name", deck.get("name", deck_id)))
         deck["card_ids"] = list(card_ids)
+        deck["warnings"] = warnings
         self._save()
         return deck
 
@@ -238,23 +281,256 @@ class SandboxStore:
         amount = _require(params, "amount", int)
         if resource not in self.world["resource_types"]:
             raise OpError("bad_request", f"unknown resource '{resource}'")
-        if amount < 0:
-            raise OpError("bad_request", "amount cannot be negative")
+        economy.check_balance(resource, amount, self.world["settings"]["resource_caps"])
         player["resources"][resource] = amount
         self._save()
-        return player["resources"]
+        return self._player_resources_get(params)
 
     def _player_energy_get(self, params):
         return self._player(params)["energy"]
 
     def _player_energy_set(self, params):
+        """In the sandbox, energy means battle energy: `current` is what a battle starts with,
+        `max` the capacity, `regen_seconds` the seconds per energy point. A running battle is
+        updated at once."""
         player = self._player(params)
-        energy = player["energy"]
-        for key in ("current", "max", "regen_seconds"):
+        new = dict(player["energy"])
+        for key in ENERGY_KEYS:
             if key in params:
                 value = _require(params, key, int)
                 if value < 0:
                     raise OpError("bad_request", f"{key} cannot be negative")
-                energy[key] = value
+                new[key] = value
+        if new["regen_seconds"] < 1:
+            raise OpError("bad_request", "regen_seconds must be at least 1")
+        new["current"] = min(new["current"], new["max"])
+        player["energy"] = new
+        if player.get("battle"):
+            energy.set_energy(player["battle"], maximum=new["max"], regen_seconds=new["regen_seconds"],
+                              current=params["current"] if "current" in params else None)
         self._save()
-        return energy
+        return new
+
+    def _rules_get(self, params):
+        return self.world["rules"]
+
+    def _rules_set(self, params):
+        rule = _require(params, "rule")
+        if rule not in rules.RULE_NAMES:
+            raise OpError("bad_request", f"unknown rule '{rule}'")
+        self.world["rules"][rule] = _require(params, "value", bool)
+        self._save()
+        return self.world["rules"]
+
+    def _player_rules_get(self, params):
+        player = self._player(params)
+        return {**self.effective_rules(player), "account_only": dict(player.get("rules") or {})}
+
+    def _player_rules_set(self, params):
+        player = self._player(params)
+        rule = _require(params, "rule")
+        if rule not in rules.RULE_NAMES:
+            raise OpError("bad_request", f"unknown rule '{rule}'")
+        player.setdefault("rules", {})[rule] = _require(params, "value", bool)
+        self._save()
+        return self._player_rules_get(params)
+
+    # Owner actions for the sandbox page ----------------------------------------------------
+
+    def owner_actions(self) -> dict:
+        return {
+            "card.unlock": self._own_unlock, "card.remove": self._own_remove,
+            "card.set": self._player_cards_set, "card.upgrade": self._own_upgrade,
+            "deck.save": self._player_decks_set, "deck.delete": self._own_deck_delete,
+            "wallet.adjust": self._own_wallet_adjust, "wallet.set": self._player_resources_set,
+            "player.reset": self._own_player_reset, "player.create": self._player_create,
+            "rules.player": self._player_rules_set, "rules.server": self._rules_set,
+            "energy.set": self._player_energy_set,
+            "settings.set": self._own_settings_set, "world.reset": self._own_world_reset,
+            "battle.start": self._own_battle_start, "battle.play": self._own_battle_play,
+            "battle.defeat": self._own_battle_defeat, "battle.refill": self._own_battle_refill,
+            "battle.overtime": self._own_battle_overtime, "battle.end": self._own_battle_end,
+        }
+
+    def owner_action(self, action: str, params: dict):
+        handler = self.owner_actions().get(action)
+        if handler is None:
+            raise OpError("unknown_op", f"unknown sandbox action '{action}'")
+        with self._lock:
+            try:
+                handler(params)
+            except catalog.RuleError as exc:
+                raise OpError("bad_request", str(exc))
+            return self.view(params.get("player_id") or DEFAULT_PLAYER)
+
+    def _own_unlock(self, params):
+        return self._player_cards_set({**params, "copies": max(1, int(params.get("copies") or 1))})
+
+    def _own_remove(self, params):
+        return self._player_cards_set({**params, "remove": True})
+
+    def _own_upgrade(self, params):
+        player = self._player(params)
+        card = self._card(_require(params, "card_id"))
+        entry = next((c for c in player["cards"] if c["card_id"] == card["card_id"] and c["copies"] > 0), None)
+        if entry is None:
+            raise OpError("bad_request", f"{card['name']} is not unlocked")
+        if entry["level"] >= card["max_level"]:
+            raise OpError("bad_request", f"{card['name']} is already at the maximum level {card['max_level']}")
+        cost = economy.upgrade_cost(card, entry["level"], self.world["settings"]["upgrade_costs"])
+        if not self.effective_rules(player)["ignore_resource_costs"]:
+            economy.pay(player["resources"], cost)
+        entry["level"] += 1
+        self._save()
+
+    def _own_deck_delete(self, params):
+        player = self._player(params)
+        deck_id = _require(params, "deck_id")
+        player["decks"] = [d for d in player["decks"] if d["deck_id"] != deck_id]
+        self._save()
+
+    def _own_wallet_adjust(self, params):
+        player = self._player(params)
+        resource = _require(params, "resource")
+        current = player["resources"].get(resource, 0)
+        self._player_resources_set({"player_id": player["profile"]["player_id"], "resource": resource,
+                                    "amount": current + _require(params, "delta", int)})
+
+    def _own_player_reset(self, params):
+        player_id = _require(params, "player_id")
+        name = self._player(player_id)["profile"]["name"]
+        del self.world["players"][player_id]
+        self._create_player(player_id, name)
+        self._save()
+
+    def _own_settings_set(self, params):
+        s = self.world["settings"]
+        values = params.get("values")
+        if not isinstance(values, dict):
+            raise OpError("bad_request", "parameter 'values' must be an object")
+        for key, value in values.items():
+            if key not in s:
+                raise OpError("bad_request", f"unknown setting '{key}'")
+            if isinstance(s[key], bool):
+                if not isinstance(value, bool):
+                    raise OpError("bad_request", f"{key} must be true or false")
+            elif isinstance(s[key], int):
+                if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                    raise OpError("bad_request", f"{key} must be a whole number of at least 1")
+            elif isinstance(s[key], dict):
+                if not isinstance(value, dict):
+                    raise OpError("bad_request", f"{key} must be an object")
+                value = self._check_mapping(key, value)
+            s[key] = value
+        if "max_card_level" in values:
+            for card in self.world["card_catalog"]:
+                card["max_level"] = s["max_card_level"]
+            for player in self.world["players"].values():
+                for entry in player["cards"]:
+                    entry["level"] = min(entry["level"], s["max_card_level"])
+        self._save()
+
+    def _check_mapping(self, key, value):
+        def whole(v, what):
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                raise OpError("bad_request", f"{what} must be a whole number of at least 0")
+            return v
+        if key in ("starting_resources", "resource_caps"):
+            unknown = [r for r in value if r not in self.world["resource_types"]]
+            if unknown:
+                raise OpError("bad_request", f"unknown resources: {', '.join(unknown)}")
+            return {r: whole(v, r) for r, v in value.items()}
+        if key == "starting_energy":
+            out = {k: whole(value.get(k, self.world["settings"]["starting_energy"][k]), k) for k in ENERGY_KEYS}
+            if out["regen_seconds"] < 1:
+                raise OpError("bad_request", "regen_seconds must be at least 1")
+            return out
+        if key == "upgrade_costs":
+            return {rarity: {k: whole(row.get(k, 0), f"{rarity} {k}") for k in ("coins",) + economy.MATERIAL_TIERS}
+                    for rarity, row in value.items() if rarity in catalog.RARITIES}
+        return value
+
+    def _own_world_reset(self, params):
+        self.reset()
+
+    # Battle simulation
+
+    def _own_battle_start(self, params):
+        player = self._player(params)
+        deck = next((d for d in player["decks"] if d["deck_id"] == _require(params, "deck_id")), None)
+        if deck is None:
+            raise OpError("not_found", "no such deck")
+        e = player["energy"]
+        player["battle"] = energy.new_battle(deck["deck_id"], deck["card_ids"], e["current"], e["max"],
+                                             e["regen_seconds"], self.world["settings"]["hand_size"])
+        self._save()
+
+    def _battle(self, player):
+        if not player.get("battle"):
+            raise OpError("bad_request", "no battle is running")
+        return player["battle"]
+
+    def _own_battle_play(self, params):
+        player = self._player(params)
+        battle = self._battle(player)
+        card = self._card(_require(params, "card_id"))
+        cost = 0 if self.effective_rules(player)["ignore_energy_costs"] else catalog.energy_cost(card)
+        energy.play(battle, card, cost, catalog.is_spell(card))
+        self._save()
+
+    def _own_battle_defeat(self, params):
+        energy.defeat(self._battle(self._player(params)), _require(params, "uid", int))
+        self._save()
+
+    def _own_battle_refill(self, params):
+        energy.refill(self._battle(self._player(params)))
+        self._save()
+
+    def _own_battle_overtime(self, params):
+        energy.set_energy(self._battle(self._player(params)), overtime=_require(params, "value", bool))
+        self._save()
+
+    def _own_battle_end(self, params):
+        self._player(params)["battle"] = None
+        self._save()
+
+    # Read model for the sandbox page -----------------------------------------------------
+
+    def view(self, player_id: str = DEFAULT_PLAYER) -> dict:
+        with self._lock:
+            player = self.world["players"].get(player_id)
+            out = {
+                "revision": self.revision,
+                "server": self._server_info({}),
+                "settings": copy.deepcopy(self.world["settings"]),
+                "resource_types": self.world["resource_types"],
+                "resource_labels": self.world["resource_labels"],
+                "theme_colors": catalog.THEME_COLORS,
+                "server_rules": dict(self.world["rules"]),
+                "players": self._players_list({}),
+                "player": None,
+                "now": time.time(),
+            }
+            if player is not None:
+                p = copy.deepcopy(player)
+                p["effective_rules"] = self.effective_rules(player)
+                p["battle"] = energy.snapshot(player["battle"]) if player.get("battle") else None
+                by_id = catalog.index(self.world["card_catalog"])
+                costs = self.world["settings"]["upgrade_costs"]
+                p["upgrade_costs"] = {c["card_id"]: economy.upgrade_cost(by_id[c["card_id"]], c["level"], costs)
+                                      for c in player["cards"] if c["card_id"] in by_id}
+                out["player"] = p
+            return out
+
+
+# One store per file, shared by the plugin connection and the sandbox page.
+_stores = {}
+_stores_lock = threading.Lock()
+
+
+def get_store(path: Path) -> SandboxStore:
+    key = str(Path(path).resolve())
+    with _stores_lock:
+        if key not in _stores:
+            _stores[key] = SandboxStore(Path(path))
+        return _stores[key]

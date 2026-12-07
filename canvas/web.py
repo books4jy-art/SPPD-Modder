@@ -16,6 +16,10 @@ from pathlib import Path
 from . import ADMIN_API_VERSION, FRAMEWORK_VERSION, PLUGIN_API_VERSION, versioning
 from .connectors import CONNECTION_TYPES
 from .plugin_manager import PluginRequestError
+from .sandbox_authority import GROUPS, SandboxAuthority
+from .sandbox_store import DEFAULT_PLAYER, OpError, get_store
+
+HOST_API_VERSION = 1
 
 STATIC_DIR = Path(__file__).parent / "static"
 MAX_BODY = 1_000_000
@@ -60,7 +64,97 @@ class CanvasWebServer:
             "error_count": len(self.errors.entries()),
         }
 
-    def handle_get(self, path: str):
+    # The local sandbox ------------------------------------------------------------------
+    # These endpoints always use the local sandbox files, whatever the plugin connection is,
+    # so the sandbox page can never change a private-server account.
+
+    @property
+    def sandbox_dir(self) -> Path:
+        return self.manager.data_dir / "sandbox"
+
+    def sandbox_store(self):
+        return get_store(self.sandbox_dir / "world.json")
+
+    def sandbox_authority(self):
+        return SandboxAuthority(self.sandbox_dir)
+
+    def _sandbox_state(self, query: dict):
+        store = self.sandbox_store()
+        auth = self.sandbox_authority()
+        auth.ensure_default(DEFAULT_PLAYER)
+        player_id = (query.get("player") or [DEFAULT_PLAYER])[0]
+        view = store.view(player_id)
+        view["authority"] = auth.summary()
+        view["change_log"] = auth.recent_log(30)
+        conn = self.manager.config.connection()
+        view["plugins_use_sandbox"] = conn.get("type", "sandbox") == "sandbox"
+        view["plugin_player"] = conn.get("player_id", "")
+        return view
+
+    def _sandbox_action(self, body: dict):
+        action = str(body.get("action", ""))
+        params = body.get("params") or {}
+        if not isinstance(params, dict):
+            raise PluginRequestError("params must be an object", status=400)
+        try:
+            return self.sandbox_store().owner_action(action, params)
+        except OpError as exc:
+            raise PluginRequestError(str(exc), status=404 if exc.code in ("not_found", "unknown_op") else 400)
+
+    def _sandbox_authority_action(self, body: dict):
+        auth = self.sandbox_authority()
+        action = body.get("action")
+        name = str(body.get("name", "")).strip()
+        try:
+            if action == "issue":
+                limits = body.get("limits") or {}
+                if not isinstance(limits, dict):
+                    raise ValueError("limits must be an object")
+                players = body.get("players") or []
+                if isinstance(players, str):
+                    players = [p.strip() for p in players.split(",")]
+                auth.issue(name, players, list(body.get("allow") or []), limits, str(body.get("expires") or ""))
+            elif action == "regenerate":
+                auth.regenerate(name)
+            elif action == "revoke":
+                auth.revoke(name)
+            elif action == "remove":
+                auth.remove(name)
+            else:
+                raise ValueError("unknown action")
+        except ValueError as exc:
+            raise PluginRequestError(str(exc), status=400)
+        # Plugins connected to the sandbox pick up the new token and permissions now.
+        if self.manager.config.connection().get("type", "sandbox") == "sandbox":
+            self.manager.reconnect()
+        return auth.summary()
+
+    def host_info(self) -> dict:
+        """What a front end (web page, Android app, overlay, a future in-game host) needs to know."""
+        return {
+            "host_api_version": HOST_API_VERSION,
+            "framework": FRAMEWORK_VERSION,
+            "plugins": [{"id": p["id"], "name": p["name"], "state": p["state"]} for p in self.manager.describe_all()],
+            "pages": {"plugin": "/#plugin={id}", "plugin_list": "/", "compact": "&compact=1",
+                      "sandbox": "/sandbox#tab={tab}",
+                      "sandbox_tabs": ["collection", "decks", "battle", "energy", "settings", "access"]},
+            "sandbox_groups": list(GROUPS),
+            # A native host (one that renders panels itself instead of showing the web page)
+            # sends this as X-Canvas-Secret on POST requests, as the web page does.
+            "session_secret": self.session_secret,
+        }
+
+    def handle_get(self, path: str, query: dict = None):
+        query = query or {}
+        if path == "/api/host":
+            return 200, self.host_info()
+        if path == "/api/sandbox/revision":
+            return 200, {"revision": self.sandbox_store().revision}
+        if path == "/api/sandbox/state":
+            return 200, self._sandbox_state(query)
+        if path == "/api/sandbox/catalog":
+            store = self.sandbox_store()
+            return 200, {"cards": store.call("cards.catalog", {}), "source": store.world.get("card_source", "")}
         if path == "/api/state":
             return 200, self.state()
         if path == "/api/errors":
@@ -113,6 +207,10 @@ class CanvasWebServer:
         if path == "/api/errors/clear":
             self.errors.clear()
             return 200, {"ok": True}
+        if path == "/api/sandbox/action":
+            return 200, self._sandbox_action(body)
+        if path == "/api/sandbox/authority":
+            return 200, self._sandbox_authority_action(body)
         parts = path.strip("/").split("/")
         if len(parts) >= 4 and parts[:2] == ["api", "plugins"]:
             pid, verb = parts[2], parts[3]
@@ -162,7 +260,8 @@ def _make_handler(app: CanvasWebServer):
                 return False
             self.send_response(302)
             self.send_header("Set-Cookie", f"canvas_key={app.access_key}; Path=/; HttpOnly; SameSite=Strict")
-            self.send_header("Location", "/")
+            target = urllib.parse.urlparse(self.path).path
+            self.send_header("Location", target if target in ("/", "/sandbox") else "/")
             self.send_header("Content-Length", "0")
             self.end_headers()
             return True
@@ -186,8 +285,9 @@ def _make_handler(app: CanvasWebServer):
             if not self._key_ok():
                 return self._send(403, {"error": "missing access key"})
             path = urllib.parse.urlparse(self.path).path
-            if path in ("/", "/index.html"):
-                html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+            if path in ("/", "/index.html", "/sandbox"):
+                page = "sandbox.html" if path == "/sandbox" else "index.html"
+                html = (STATIC_DIR / page).read_text(encoding="utf-8")
                 html = html.replace("__CANVAS_SECRET__", app.session_secret)
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
             if path.startswith("/static/"):
@@ -197,7 +297,7 @@ def _make_handler(app: CanvasWebServer):
                 ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
                 return self._send(200, target.read_bytes(), ctype)
             try:
-                status, payload = app.handle_get(path)
+                status, payload = app.handle_get(path, urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query))
             except PluginRequestError as exc:
                 status, payload = exc.status, {"error": str(exc)}
             except Exception as exc:

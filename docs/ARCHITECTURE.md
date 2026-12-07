@@ -170,3 +170,31 @@ game side: SPPDPS has no routes that let the 5.4.2 client log in and load this p
 | Changing in-battle energy rules (max energy, regeneration speed during a match) | **Unverified** whether battles are simulated by the client, the server, or both. If the client uses its own encrypted `SettingsCatalog`/`pvp_settings`, the server cannot change them without the client accepting server-sent rules. |
 | Anything for the official servers | Out of scope by design; Canvas refuses publisher addresses. |
 | Integration with your server's existing data | Its code and data model were not available to examine. |
+
+---
+
+## 6. Long-term structure (Phase 2)
+
+```
+ Hosts (interchangeable)          Core (Python, canvas/)                     Data
+ ─────────────────────            ─────────────────────────────────────     ─────────────
+ Browser page          ┐          web.py ── Host API (docs/HOST_API.md)
+ Android app (WebView) ├─ pages ─►plugin_manager.py ── plugins/<id>/ (PLUGIN_API.md)
+ Android overlay       │  or JSON      │ settings + storage persist
+ future in-game host   ┘               ▼
+                                  connectors/
+                                   ├ sandbox ── sandbox_authority (sbx_ tokens) ── data/sandbox/
+                                   │            sandbox_store ── game/ (catalog, economy,
+                                   │                                    energy, rules)
+                                   └ http_admin ── operator's tester token ── private server
+```
+
+| Layer | Rule |
+|---|---|
+| `canvas/game/` | Game systems as plain functions over dictionaries. No UI, no network. |
+| Sandbox store + authority | The sandbox "server": an isolated world and a local token authority with the same permissions model as the SPPDPS extension. |
+| Plugins | Declarative panels and actions; reach data only through declared operations. |
+| Hosts | Show pages or render the JSON; hold no game logic. Android detection, overlay and any future in-game extension are separate pieces. |
+
+Details: [PLUGIN_API.md](PLUGIN_API.md), [HOST_API.md](HOST_API.md), [SANDBOX.md](SANDBOX.md),
+[ANDROID.md](ANDROID.md), [INTEGRATION.md](INTEGRATION.md).

@@ -1,0 +1,108 @@
+/* SPPD Sandbox page. Original styling in the spirit of the game's paper look; no game artwork. */
+
+body.sandbox header { flex-wrap: wrap; }
+.badge-local {
+  background: var(--accent); color: var(--ink); font-weight: bold; font-size: 12px;
+  padding: 3px 8px; transform: rotate(-2deg); display: inline-block;
+}
+.btn-link {
+  color: var(--ink); background: var(--paper); border: 2px solid var(--paper); padding: 5px 12px;
+  font-weight: bold; text-decoration: none; box-shadow: 2px 2px 0 #000; margin-left: auto;
+}
+.conn select { font: inherit; margin-left: 4px; }
+
+/* Wallet */
+.wallet {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 12px 0; padding: 8px 10px;
+  background: var(--ink); color: var(--ink-text); align-items: center;
+}
+.coin {
+  display: inline-flex; align-items: center; gap: 6px; background: #2a2a2c; padding: 4px 8px;
+  border-radius: 14px; font-weight: bold;
+}
+.coin .ico { width: 18px; height: 18px; border-radius: 50%; display: inline-block; border: 2px solid #000; }
+.coin button { padding: 0 7px; font-size: 13px; box-shadow: none; border-width: 1px; }
+.wallet details { color: var(--ink-text); }
+.wallet summary { cursor: pointer; font-weight: bold; }
+.mats { display: grid; grid-template-columns: auto repeat(3, auto); gap: 4px 12px; margin-top: 6px; font-size: 13px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 6px; margin: 10px 12px 0; flex-wrap: wrap; }
+.tabs button[aria-selected="true"] { background: var(--accent); }
+.sb-main { padding: 12px; }
+.sb-footer { padding: 8px 14px 18px; font-size: 12px; color: #bdb8a6; }
+.panel { background: var(--paper); padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 3px 0 var(--paper-edge), 0 8px 18px rgba(0,0,0,.35); }
+.panel h2 { display: inline-block; margin: 0 0 10px; padding: 4px 14px; background: var(--ink); color: var(--ink-text);
+  font-size: 16px; text-transform: uppercase; transform: skewX(-8deg); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.toolbar input, .toolbar select { font: inherit; padding: 4px 6px; }
+.chip { border-radius: 14px; padding: 3px 10px; font-size: 13px; }
+.chip[aria-pressed="true"] { outline: 3px solid var(--ink); }
+
+/* Cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.card {
+  position: relative; background: #fffdf4; border: 3px solid var(--ink); border-radius: 6px; min-height: 150px;
+  padding: 26px 6px 6px; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+  box-shadow: 2px 3px 0 rgba(0,0,0,.5); font-size: 12.5px; text-align: left;
+}
+.card .band { position: absolute; inset: 0 0 auto 0; height: 20px; border-bottom: 2px solid var(--ink); }
+.card .cost {
+  position: absolute; top: -9px; left: -9px; width: 30px; height: 30px; border-radius: 50%;
+  background: #1f7fd1; color: #fff; border: 3px solid var(--ink); display: flex; align-items: center;
+  justify-content: center; font-weight: bold; font-size: 15px;
+}
+.card .name { font-weight: bold; font-size: 13.5px; line-height: 1.15; }
+.card .meta { color: var(--muted); }
+.card .lvl { margin-top: auto; display: flex; justify-content: space-between; font-weight: bold; }
+.card .gem { position: absolute; top: 3px; right: 5px; width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--ink); }
+.card.locked { filter: grayscale(1) opacity(.55); }
+.card.disabled { opacity: .45; cursor: not-allowed; }
+.card.in-deck { outline: 4px solid var(--accent); }
+.gem.Common { background: #bdbdbd; } .gem.Rare { background: #3d8be0; }
+.gem.Epic { background: #9b4fd6; } .gem.Legendary { background: #f0b419; }
+
+/* Card detail */
+#card-dialog { max-width: 420px; width: 92vw; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0; }
+.facts dt { font-weight: bold; }
+.facts dd { margin: 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+
+/* Deck builder */
+.slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.slot { min-height: 54px; border: 3px dashed var(--line); border-radius: 6px; display: flex; align-items: center;
+  justify-content: center; text-align: center; font-size: 12px; padding: 3px; cursor: pointer; background: #fffdf4; }
+.slot.filled { border-style: solid; border-color: var(--ink); font-weight: bold; }
+.deck-list li { margin: 4px 0; }
+
+/* Battle */
+.energy-bar { display: flex; gap: 3px; margin: 6px 0 4px; }
+.energy-bar .pip { flex: 1; height: 22px; background: #2a2a2c; border: 2px solid var(--ink); position: relative; overflow: hidden; }
+.energy-bar .pip i { position: absolute; inset: 0 auto 0 0; background: #e256c9; }
+.energy-num { font-size: 28px; font-weight: bold; }
+.hand { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.field { display: flex; gap: 8px; flex-wrap: wrap; min-height: 40px; }
+.unit { background: var(--ink); color: var(--ink-text); padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+.log { font-family: monospace; font-size: 12px; max-height: 140px; overflow: auto; }
+
+/* Tables and forms */
+table.simple { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.simple th, table.simple td { border-bottom: 1px dashed var(--line); padding: 4px 6px; text-align: left; }
+table.simple input { width: 90px; font: inherit; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; }
+.form-grid label { display: flex; flex-direction: column; font-size: 13px; font-weight: bold; }
+.form-grid input, .form-grid select { font: inherit; padding: 4px 6px; font-weight: normal; }
+.notice { padding: 8px 10px; background: #fff6d6; border-left: 5px solid var(--warn); margin: 8px 0; font-size: 13.5px; }
+.ok-text { color: var(--ok); font-weight: bold; } .bad-text { color: var(--bad); font-weight: bold; }
+
+@media (max-width: 640px) {
+  .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+}
+
+/* The plugin page's two-column layout must not apply here. */
+body.sandbox main.sb-main { display: block; max-width: none; margin: 0; }
+body.sandbox nav.tabs { background: none; box-shadow: none; clip-path: none; transform: none; padding: 0; width: auto; }
+body.sandbox .panel { overflow-x: auto; }

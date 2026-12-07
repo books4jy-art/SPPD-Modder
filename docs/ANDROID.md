@@ -20,6 +20,35 @@ Needs Android 7.0 or newer on a 64-bit (arm64) phone. Emulators on PCs (x86_64) 
   *Private server admin API* (see `server-extension/sppdps/README.md`).
 - It does not touch the game app. Publisher addresses are refused, as on the computer.
 
+## Game detection and overlay (optional)
+
+Tap **Game overlay…** at the top of the app.
+
+1. **Usage access** – lets SPPD Modder notice when Phone Destroyer (`com.ubisoft.dragonfire`)
+   is in front. Grant it in the Android screen that opens.
+2. **Display over other apps** – lets it draw the menu button.
+3. Tick **Show the SPPD Modder menu over Phone Destroyer**. A notification shows while it is
+   watching; its *Turn off* button stops it.
+
+While the game is in front, a yellow **SP** button floats over it:
+
+- tap: open or close the menu panel (the plugin pages and sandbox, in compact form);
+- drag: move it (the position is remembered);
+- long-press: hide it until the game is opened again;
+- in the panel: choose the page (remembered as the default), **Full app**, **✕** to close.
+
+When you leave the game the button and panel disappear and the phone is back to normal.
+Settings: open the panel straight away when the game starts, default page, reset position.
+
+What it is and is not: the overlay is a separate window drawn by Android on top of the game.
+It does not run inside the game, cannot read its screen or memory and changes nothing in it.
+Plugins still act through the sandbox or your server's tester token. It is one front end; see
+[HOST_API.md](HOST_API.md) and [INTEGRATION.md](INTEGRATION.md).
+
+Not tested on a physical phone yet (built and unit-tested only). Some phone makers (e.g. Xiaomi
+"Display pop-up windows", battery savers) add their own switches that can stop overlays or
+background services: allow them for SPPD Modder if the button does not appear.
+
 ## Limits
 
 - **Game Files Inspector:** Android does not let other apps read
@@ -45,7 +74,7 @@ cd android
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. The build packs
 `canvas.py`, `canvas/` and `plugins/` from the repository root into the app, so any change there
-is included automatically.
+is included automatically. Unit tests for the Android code: `./gradlew testDebugUnitTest`.
 
 The GitHub Actions workflow `.github/workflows/android.yml` builds the same APK on every push;
 download it from the workflow run's *Artifacts*.

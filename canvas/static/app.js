@@ -5,6 +5,18 @@ const SECRET = document.querySelector('meta[name="canvas-secret"]').content;
 let state = null;
 let selected = localStorage.getItem("canvas.selected") || null;
 
+// Deep links for any host (browser, Android app, overlay, a future in-game host):
+//   #plugin=<id>  opens that plugin's page     #compact=1  layout for small windows
+function readHash() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get("plugin")) selected = params.get("plugin");
+  document.body.classList.toggle("compact", params.get("compact") === "1");
+  // A small host window opened on one plugin shows only that plugin.
+  document.body.classList.toggle("one-plugin", params.get("compact") === "1" && !!params.get("plugin"));
+}
+readHash();
+window.addEventListener("hashchange", () => { readHash(); refresh(); });
+
 // ---------- helpers ----------
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -144,7 +156,8 @@ async function renderDetail() {
       pageBox.replaceChildren(...renderBlocks(page.panel), ...page.actions.map(a => actionCard(p, a)));
     } catch (e) { pageBox.replaceChildren(el("div", { class: "notice error" }, e.message)); }
   } else if (p.state === "disabled") {
-    pageBox.replaceChildren(el("p", { class: "muted" }, "Switch the plugin on to use it."));
+    pageBox.replaceChildren(el("p", { class: "muted" }, "Switch the plugin on to use it. "),
+      el("button", { onclick: () => setEnabled(p.id, true) }, "Switch on"));
   }
 }
 

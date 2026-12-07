@@ -2,42 +2,40 @@ package io.github.sppdmodder;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.ViewGroup;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.chaquo.python.PyObject;
-import com.chaquo.python.Python;
-import com.chaquo.python.android.AndroidPlatform;
-
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.security.SecureRandom;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-
 /**
- * Starts the Canvas plugin manager (Python, inside this app) on 127.0.0.1 and shows its page.
- * The page needs a random key created for each app process, so other apps cannot use it.
+ * The full-screen front end: shows the SPPD Modder pages (plugins, sandbox) served by
+ * {@link CanvasRuntime}. A thin native bar on top opens the Android-only settings
+ * (game detection and the optional overlay).
  */
 public class MainActivity extends Activity {
-
-    private static String accessKey;
-    private static int port = -1;
+    public static final String EXTRA_PATH = "path";         // "/" or "/sandbox"
+    public static final String EXTRA_FRAGMENT = "fragment"; // e.g. "plugin=card_lab"
 
     private WebView webView;
     private TextView status;
+
+    /** Intent that opens a page in the app (used by the overlay's "Full app" button). */
+    public static Intent openPage(Context c, String path, String fragment) {
+        return new Intent(c, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_PATH, path)
+                .putExtra(EXTRA_FRAGMENT, fragment);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,123 +46,82 @@ public class MainActivity extends Activity {
         status.setTextSize(18);
         status.setGravity(Gravity.CENTER);
         setContentView(status);
-        new Thread(this::startCanvas, "canvas-start").start();
-    }
-
-    private void startCanvas() {
-        try {
-            synchronized (MainActivity.class) {
-                if (port < 0) {
-                    File appDir = unpackCanvas();
-                    File dataDir = new File(getFilesDir(), "data");
-                    if (!dataDir.isDirectory() && !dataDir.mkdirs()) {
-                        throw new IOException("cannot create " + dataDir);
-                    }
-                    if (!Python.isStarted()) {
-                        Python.start(new AndroidPlatform(this));
-                    }
-                    accessKey = newKey();
-                    PyObject boot = Python.getInstance().getModule("sppd_modder_boot");
-                    port = boot.callAttr("start", appDir.getAbsolutePath(),
-                            dataDir.getAbsolutePath(), accessKey).toInt();
-                }
+        new Thread(() -> {
+            try {
+                CanvasRuntime.ensureStarted(this);
+                runOnUiThread(() -> showPage(getIntent()));
+            } catch (Throwable t) {
+                runOnUiThread(() -> status.setText("SPPD Modder could not start:\n\n" + t));
             }
-            runOnUiThread(this::showPage);
-        } catch (Throwable t) {
-            runOnUiThread(() -> status.setText("SPPD Modder could not start:\n\n" + t));
+        }, "canvas-start").start();
+        // Keep watching for the game if the user switched the overlay on earlier.
+        if (new OverlayPrefs(this).enabled() && OverlaySettingsActivity.permissionsGranted(this)) {
+            GameWatchService.start(this);
         }
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (webView != null && intent.hasExtra(EXTRA_PATH)) load(intent);
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
-    private void showPage() {
-        webView = new WebView(this);
-        WebSettings s = webView.getSettings();
+    private void showPage(Intent intent) {
+        webView = newWebView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#1B1B1D"));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        bar.setPadding(8, 4, 8, 4);
+        Button overlay = new Button(this);
+        overlay.setText("Game overlay…");
+        overlay.setAllCaps(false);
+        overlay.setOnClickListener(v -> startActivity(new Intent(this, OverlaySettingsActivity.class)));
+        bar.addView(overlay);
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        setContentView(root);
+        load(intent);
+    }
+
+    private void load(Intent intent) {
+        String path = intent.getStringExtra(EXTRA_PATH);
+        webView.loadUrl(CanvasRuntime.url(path == null ? "/" : path, intent.getStringExtra(EXTRA_FRAGMENT)));
+    }
+
+    /** A WebView that only shows SPPD Modder's own pages; other links open in the browser. */
+    @SuppressLint("SetJavaScriptEnabled")
+    static WebView newWebView(Context context) {
+        WebView wv = new WebView(context);
+        WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        webView.setWebViewClient(new WebViewClient() {
+        wv.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if ("127.0.0.1".equals(uri.getHost()) && uri.getPort() == port) {
-                    return false;
+                if ("127.0.0.1".equals(uri.getHost()) && uri.getPort() == CanvasRuntime.port()) return false;
+                Intent i = new Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    view.getContext().startActivity(i);
+                } catch (Exception ignored) {
+                    // no browser
                 }
-                // Other links (e.g. documentation) open in the normal browser.
-                startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 return true;
             }
         });
-        setContentView(webView);
-        webView.loadUrl("http://127.0.0.1:" + port + "/?key=" + accessKey);
+        return wv;
     }
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
-    }
-
-    /** Unpacks assets/canvas-app.zip into files/canvas-app, again after every app update. */
-    private File unpackCanvas() throws Exception {
-        PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
-        String stamp = info.versionCode + "-" + info.lastUpdateTime;
-        File root = new File(getFilesDir(), "canvas-app");
-        File marker = new File(root, ".installed");
-        if (marker.isFile() && stamp.equals(readText(marker))) {
-            return root;
-        }
-        deleteTree(root);
-        String rootPath = root.getCanonicalPath() + File.separator;
-        try (InputStream in = getAssets().open("canvas-app.zip");
-             ZipInputStream zip = new ZipInputStream(in)) {
-            byte[] buf = new byte[64 * 1024];
-            ZipEntry e;
-            while ((e = zip.getNextEntry()) != null) {
-                File out = new File(root, e.getName());
-                if (!out.getCanonicalPath().startsWith(rootPath)) {
-                    throw new IOException("bad entry " + e.getName());
-                }
-                if (e.isDirectory()) {
-                    out.mkdirs();
-                    continue;
-                }
-                out.getParentFile().mkdirs();
-                try (OutputStream os = new FileOutputStream(out)) {
-                    int n;
-                    while ((n = zip.read(buf)) > 0) os.write(buf, 0, n);
-                }
-            }
-        }
-        try (OutputStream os = new FileOutputStream(marker)) {
-            os.write(stamp.getBytes("UTF-8"));
-        }
-        return root;
-    }
-
-    private static String readText(File f) throws IOException {
-        try (InputStream in = new java.io.FileInputStream(f)) {
-            byte[] b = new byte[(int) f.length()];
-            int off = 0, n;
-            while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
-            return new String(b, 0, off, "UTF-8");
-        }
-    }
-
-    private static void deleteTree(File f) {
-        File[] kids = f.listFiles();
-        if (kids != null) for (File k : kids) deleteTree(k);
-        f.delete();
-    }
-
-    private static String newKey() {
-        byte[] b = new byte[24];
-        new SecureRandom().nextBytes(b);
-        StringBuilder sb = new StringBuilder();
-        for (byte x : b) sb.append(String.format("%02x", x));
-        return sb.toString();
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 }

@@ -1,9 +1,9 @@
 {
   "id": "energy_lab",
   "name": "Energy Lab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Canvas",
-  "description": "Configure the test player's energy: current amount, maximum and regeneration time. This is account energy stored by the server. Energy rules inside a battle are not covered (see docs/ARCHITECTURE.md).",
+  "description": "Configure the test player's energy: starting amount, maximum and seconds per energy point, with saved profiles and a refill. In the SPPD Sandbox these are battle energy settings and a running battle changes at once (open Sandbox \u2192 Battle). On a private server they mean whatever that server stores.",
   "api_version": 1,
   "framework": ">=0.1.0",
   "entry": "plugin.py",
@@ -22,19 +22,19 @@
       "key": "profile_1",
       "type": "string",
       "label": "Profile 'Fast testing' (max,regen seconds)",
-      "default": "99,5"
+      "default": "20,1"
     },
     {
       "key": "profile_2",
       "type": "string",
       "label": "Profile 'Normal' (max,regen seconds)",
-      "default": "3,3600"
+      "default": "10,3"
     },
     {
       "key": "profile_3",
       "type": "string",
       "label": "Profile 'Scarce' (max,regen seconds)",
-      "default": "1,14400"
+      "default": "10,6"
     }
   ]
 }

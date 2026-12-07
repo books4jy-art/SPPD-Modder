@@ -72,6 +72,7 @@ What you can use:
 | `self.ctx.server.player_id` | The test player chosen under *Connection*. |
 | `self.ctx.settings` | Current settings (dictionary). |
 | `self.ctx.game` | `{"version": "5.4.2", "files_dir": "..."}` from *Game settings*. |
+| `self.ctx.storage` | The plugin's own saved state: `get`, `set`, `delete`, `all` (kept between sessions). |
 | `self.ctx.data_dir` | A folder for the plugin's own files (`data/plugins/<id>/`). |
 | `self.ctx.log(text)` / `self.ctx.warn(text)` | Write to the log / the error list. |
 | `raise ActionError("text")` | Show a plain message to the user. |
@@ -91,9 +92,12 @@ Optional methods: `on_enable`, `on_disable`, `on_settings_changed(old, new)`,
 ## 3. Try it
 
 1. Start Canvas (`python canvas.py`). It uses the **sandbox** connection by default, which
-   supports every operation in `ADMIN_API.md` with placeholder data.
+   supports every operation in `ADMIN_API.md` with the SPPD Sandbox's card database
+   ([SANDBOX.md](SANDBOX.md)).
 2. Press **Rescan plugins**. Your plugin appears in the list.
 3. Switch it on. If something is wrong, the reason is shown on its page and in the error log.
 4. After editing your files, press **Reload plugin**.
 
-To reset the sandbox data, delete `data/sandbox/world.json`.
+To reset the sandbox data, use *Sandbox settings → Reset whole sandbox* or delete `data/sandbox/`.
+
+The full reference, with what stays stable between versions, is [PLUGIN_API.md](PLUGIN_API.md).
