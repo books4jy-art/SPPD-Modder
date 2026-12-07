@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain slanted card with a plug: no game artwork. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#161616" android:pathData="M34,28 L76,24 L80,82 L38,86 Z" />
+    <path android:fillColor="#F0E8D0" android:pathData="M38,32 L72,29 L75,78 L41,81 Z" />
+    <path android:fillColor="#E8B825" android:pathData="M48,46 h18 v12 a9,9 0 0 1 -18,0 Z" />
+    <path android:fillColor="#161616" android:pathData="M51,38 h4 v8 h-4 Z M60,38 h4 v8 h-4 Z M55,66 h4 v10 h-4 Z" />
+</vector>

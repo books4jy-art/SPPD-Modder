@@ -1,0 +1,495 @@
+"""The central mod manager: finds plugins, checks them, switches them on and off, and keeps
+each plugin's failures away from the rest of the application."""
+
+import importlib.util
+import json
+import re
+import sys
+import threading
+from pathlib import Path
+
+from . import FRAMEWORK_VERSION, PLUGIN_API_VERSION, fields, versioning
+from .connectors import ConnectorError, make_connector
+from .plugin_api import ActionError, CanvasPlugin, PluginContext
+
+PLUGIN_ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
+
+# Plugin states shown in the interface.
+INVALID = "invalid"            # plugin.json is missing or wrong; cannot be loaded
+INCOMPATIBLE = "incompatible"  # needs another framework version or server operations it lacks
+DISABLED = "disabled"
+ENABLED = "enabled"
+ERROR = "error"                # failed while starting; switched off
+
+
+class PluginRecord:
+    def __init__(self, folder: Path):
+        self.folder = folder
+        self.id = folder.name
+        self.manifest = {}
+        self.state = DISABLED
+        self.problems = []           # reasons the plugin cannot be loaded at all
+        self.missing_capabilities = []
+        self.instance = None
+        self.module_name = None
+        self.last_error = ""
+
+    def to_json(self, wanted: bool, settings: dict) -> dict:
+        m = self.manifest
+        return {
+            "id": self.id,
+            "name": m.get("name", self.id),
+            "version": m.get("version", "?"),
+            "author": m.get("author", ""),
+            "description": m.get("description", ""),
+            "state": self.state,
+            "wanted": wanted,
+            "problems": list(self.problems),
+            "missing_capabilities": list(self.missing_capabilities),
+            "game_versions": list(m.get("game_versions", [])),
+            "requires_capabilities": list(m.get("requires_capabilities", [])),
+            "optional_capabilities": list(m.get("optional_capabilities", [])),
+            "settings_schema": list(m.get("settings", [])),
+            "settings": settings,
+            "last_error": self.last_error,
+        }
+
+
+def validate_manifest(manifest, folder_name: str) -> list:
+    if not isinstance(manifest, dict):
+        return ["plugin.json must contain a JSON object"]
+    problems = []
+    pid = manifest.get("id")
+    if not isinstance(pid, str) or not PLUGIN_ID_RE.match(pid):
+        problems.append("'id' must be lowercase letters, digits and _ (starting with a letter)")
+    elif pid != folder_name:
+        problems.append(f"'id' is '{pid}' but the folder is named '{folder_name}'; they must match")
+    for key in ("name", "version"):
+        if not isinstance(manifest.get(key), str) or not manifest.get(key):
+            problems.append(f"'{key}' is required")
+    if isinstance(manifest.get("version"), str):
+        try:
+            versioning.parse(manifest["version"])
+        except ValueError:
+            problems.append("'version' must look like 1.0.0")
+    if not isinstance(manifest.get("api_version"), int):
+        problems.append("'api_version' is required (a whole number)")
+    entry = manifest.get("entry", "plugin.py")
+    if not isinstance(entry, str) or not entry.endswith(".py") or "/" in entry or "\\" in entry or entry.startswith("."):
+        problems.append("'entry' must be a .py file name inside the plugin folder")
+    if "framework" in manifest:
+        try:
+            versioning.satisfies(FRAMEWORK_VERSION, manifest["framework"])
+        except ValueError as exc:
+            problems.append(f"'framework': {exc}")
+    game_versions = manifest.get("game_versions", [])
+    if not isinstance(game_versions, list) or not all(isinstance(v, str) for v in game_versions):
+        problems.append("'game_versions' must be a list such as [\"5.4.2\"] or [\">=5.4.0, <5.5\"]")
+    else:
+        for spec in game_versions:
+            try:
+                versioning.satisfies("0.0.0", spec if spec[:1] in "<>=" else "==" + spec)
+            except ValueError as exc:
+                problems.append(f"'game_versions': {exc}")
+    for key in ("requires_capabilities", "optional_capabilities"):
+        value = manifest.get(key, [])
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            problems.append(f"'{key}' must be a list of operation names")
+    problems += fields.check_fields(manifest.get("settings", []), "settings")
+    return problems
+
+
+class PluginManager:
+    def __init__(self, plugins_dir: Path, data_dir: Path, config, errors):
+        self.plugins_dir = plugins_dir
+        self.data_dir = data_dir
+        self.config = config
+        self.errors = errors
+        self.records = {}
+        self._lock = threading.RLock()
+        self.connector = None
+        self.connection_ok = False
+        self.connection_error = ""
+        self.server_info = {}
+        self.server_capabilities = set()
+
+    # Startup and shutdown -------------------------------------------------------------------
+
+    def start(self):
+        if self.config.load_problem:
+            self.errors.record("config", self.config.load_problem, level="warning")
+        self.scan()
+        self.reconnect()
+
+    def shutdown(self):
+        with self._lock:
+            for record in self.records.values():
+                if record.state == ENABLED:
+                    self._stop(record, reason="shutdown")
+            if self.connector:
+                self.connector.close()
+
+    # Discovery ------------------------------------------------------------------------------
+
+    def scan(self) -> dict:
+        """Look for plugin folders. New plugins appear without restarting the application."""
+        with self._lock:
+            self.plugins_dir.mkdir(parents=True, exist_ok=True)
+            found = set()
+            for folder in sorted(p for p in self.plugins_dir.iterdir() if p.is_dir()):
+                if folder.name.startswith((".", "_")) or folder.name == "__pycache__":
+                    continue  # "_template" and similar folders are ignored on purpose
+                found.add(folder.name)
+                record = self.records.get(folder.name)
+                if record is None:
+                    record = PluginRecord(folder)
+                    self.records[folder.name] = record
+                if record.state != ENABLED:
+                    self._read_manifest(record)
+            for gone in set(self.records) - found:
+                record = self.records.pop(gone)
+                if record.state == ENABLED:
+                    self._stop(record, reason="folder removed")
+                self.errors.record("manager", f"plugin folder '{gone}' disappeared", level="warning")
+            self._evaluate_all()
+            return {"plugins": len(self.records)}
+
+    def _read_manifest(self, record: PluginRecord):
+        record.problems = []
+        path = record.folder / "plugin.json"
+        try:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            record.manifest, record.problems, record.state = {}, ["plugin.json is missing"], INVALID
+            return
+        except (OSError, ValueError) as exc:
+            record.manifest, record.problems, record.state = {}, [f"plugin.json could not be read: {exc}"], INVALID
+            return
+        record.manifest = manifest if isinstance(manifest, dict) else {}
+        record.problems = validate_manifest(manifest, record.folder.name)
+        if not record.problems and not (record.folder / manifest.get("entry", "plugin.py")).is_file():
+            record.problems.append(f"entry file {manifest.get('entry', 'plugin.py')} is missing")
+        record.state = INVALID if record.problems else DISABLED
+
+    # Compatibility --------------------------------------------------------------------------
+
+    def _compat_problems(self, record: PluginRecord) -> list:
+        m = record.manifest
+        problems = []
+        if m.get("api_version") != PLUGIN_API_VERSION:
+            problems.append(
+                f"written for plugin API {m.get('api_version')}, this Canvas provides API {PLUGIN_API_VERSION}"
+            )
+        spec = m.get("framework", "")
+        if spec and not versioning.satisfies(FRAMEWORK_VERSION, spec):
+            problems.append(f"needs Canvas {spec}, this is Canvas {FRAMEWORK_VERSION}")
+        game_versions = m.get("game_versions", [])
+        game_version = self.config.game().get("version", "")
+        if game_versions:
+            try:
+                ok = any(versioning.satisfies(game_version, s if s[:1] in "<>=" else "==" + s) for s in game_versions)
+            except ValueError:
+                ok = False
+            if not ok:
+                problems.append(
+                    f"made for game version {' or '.join(game_versions)}; Canvas is set to game version {game_version or '(none)'}"
+                )
+        required = m.get("requires_capabilities", [])
+        record.missing_capabilities = sorted(set(required) - self.server_capabilities)
+        if required and not self.connection_ok:
+            problems.append("needs a server connection, and Canvas is not connected")
+        elif record.missing_capabilities:
+            problems.append("the server does not provide: " + ", ".join(record.missing_capabilities))
+        return problems
+
+    def _evaluate_all(self):
+        """Re-check every plugin and start/stop them so the actual state follows the user's wishes."""
+        for record in self.records.values():
+            if record.state == INVALID:
+                continue
+            wanted = self.config.plugin_entry(record.id)["enabled"]
+            problems = self._compat_problems(record)
+            if problems:
+                if record.state == ENABLED:
+                    self._stop(record, reason="no longer compatible")
+                record.state = INCOMPATIBLE
+                record.problems = problems
+                continue
+            record.problems = []
+            if record.state == INCOMPATIBLE:
+                record.state = DISABLED
+            if wanted and record.state in (DISABLED,):
+                self._start(record)
+            elif record.state == ENABLED:
+                self._notify(record, "on_connection_changed")
+
+    # Enable / disable -----------------------------------------------------------------------
+
+    def enable(self, plugin_id: str) -> dict:
+        with self._lock:
+            record = self._get(plugin_id)
+            if record.state == ENABLED:
+                return {"state": ENABLED}
+            if record.state == INVALID:
+                raise PluginRequestError("this plugin cannot be loaded: " + "; ".join(record.problems))
+            problems = self._compat_problems(record)
+            if problems:
+                record.state, record.problems = INCOMPATIBLE, problems
+                raise PluginRequestError("this plugin is not compatible: " + "; ".join(problems))
+            self.config.set_plugin_enabled(plugin_id, True)
+            if not self._start(record):
+                self.config.set_plugin_enabled(plugin_id, False)
+                raise PluginRequestError(f"the plugin failed to start: {record.last_error}")
+            return {"state": record.state}
+
+    def disable(self, plugin_id: str) -> dict:
+        with self._lock:
+            record = self._get(plugin_id)
+            self.config.set_plugin_enabled(plugin_id, False)
+            if record.state == ENABLED:
+                self._stop(record, reason="switched off")
+            if record.state == ERROR:
+                record.state = DISABLED
+            return {"state": record.state}
+
+    def reload(self, plugin_id: str) -> dict:
+        """Re-read the plugin's files from disk (use after editing a plugin)."""
+        with self._lock:
+            record = self._get(plugin_id)
+            was_on = record.state == ENABLED
+            if was_on:
+                self._stop(record, reason="reload")
+            self._read_manifest(record)
+            self._evaluate_all()
+            if was_on and record.state == DISABLED:
+                self._start(record)
+            return {"state": record.state}
+
+    def _start(self, record: PluginRecord) -> bool:
+        entry = self.config.plugin_entry(record.id)
+        schema = record.manifest.get("settings", [])
+        try:
+            settings = fields.apply(schema, {}, base=entry["settings"])
+        except ValueError:
+            settings = fields.defaults(schema)
+        try:
+            cls = self._load_class(record)
+            data_dir = self.data_dir / "plugins" / record.id
+            data_dir.mkdir(parents=True, exist_ok=True)
+            ctx = PluginContext(self, record.id, record.manifest, data_dir, settings)
+            instance = cls(ctx)
+            instance.on_enable()
+        except Exception as exc:  # a plugin must never take the application down
+            record.instance = None
+            record.state = ERROR
+            record.last_error = f"{type(exc).__name__}: {exc}"
+            self.errors.record(record.id, f"failed to start: {record.last_error}", exc=exc)
+            self.config.set_plugin_enabled(record.id, False)
+            return False
+        record.instance = instance
+        record.state = ENABLED
+        record.last_error = ""
+        self.errors.info(record.id, "enabled")
+        return True
+
+    def _stop(self, record: PluginRecord, reason: str):
+        instance, record.instance = record.instance, None
+        record.state = DISABLED
+        if instance is not None:
+            try:
+                instance.on_disable()
+            except Exception as exc:
+                self.errors.record(record.id, f"error while stopping ({reason})", exc=exc)
+        if record.module_name:
+            sys.modules.pop(record.module_name, None)
+        self.errors.info(record.id, f"disabled ({reason})")
+
+    def _load_class(self, record: PluginRecord):
+        entry = record.folder / record.manifest.get("entry", "plugin.py")
+        # A fresh module name each time, so edits are picked up without restarting.
+        record.module_name = f"canvas_plugin_{record.id}_{id(object())}"
+        spec = importlib.util.spec_from_file_location(
+            record.module_name, entry, submodule_search_locations=[str(record.folder)]
+        )
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[record.module_name] = module
+        spec.loader.exec_module(module)
+        cls_name = record.manifest.get("class", "Plugin")
+        cls = getattr(module, cls_name, None)
+        if not (isinstance(cls, type) and issubclass(cls, CanvasPlugin)):
+            raise TypeError(f"{entry.name} must define a class '{cls_name}' based on CanvasPlugin")
+        return cls
+
+    def _notify(self, record: PluginRecord, method: str, *args):
+        try:
+            getattr(record.instance, method)(*args)
+        except Exception as exc:
+            self.errors.record(record.id, f"error in {method}", exc=exc)
+
+    # Settings -------------------------------------------------------------------------------
+
+    def update_settings(self, plugin_id: str, values: dict) -> dict:
+        with self._lock:
+            record = self._get(plugin_id)
+            if record.state == INVALID:
+                raise PluginRequestError("this plugin cannot be loaded, so its settings cannot be changed")
+            schema = record.manifest.get("settings", [])
+            old = self._current_settings(record)
+            try:
+                new = fields.apply(schema, values, base=old)
+            except ValueError as exc:
+                raise PluginRequestError(str(exc))
+            self.config.set_plugin_settings(plugin_id, new)
+            if record.state == ENABLED:
+                record.instance.ctx.settings.clear()
+                record.instance.ctx.settings.update(new)
+                self._notify(record, "on_settings_changed", old, dict(new))
+            return new
+
+    def _current_settings(self, record: PluginRecord) -> dict:
+        schema = record.manifest.get("settings", [])
+        stored = self.config.plugin_entry(record.id)["settings"]
+        try:
+            return fields.apply(schema, {}, base=stored)
+        except ValueError:
+            return fields.defaults(schema)
+
+    # Actions and panels ---------------------------------------------------------------------
+
+    def actions(self, plugin_id: str) -> list:
+        record = self._get(plugin_id)
+        if record.state != ENABLED:
+            return []
+        try:
+            actions = record.instance.actions() or []
+            for action in actions:
+                problems = fields.check_fields(action.get("params", []), f"action {action.get('id')}")
+                if problems:
+                    raise ValueError("; ".join(problems))
+            return actions
+        except Exception as exc:
+            self.errors.record(plugin_id, "error listing actions", exc=exc)
+            return []
+
+    def run_action(self, plugin_id: str, action_id: str, params: dict):
+        record = self._get(plugin_id)
+        if record.state != ENABLED:
+            raise PluginRequestError("switch the plugin on first")
+        action = next((a for a in self.actions(plugin_id) if a.get("id") == action_id), None)
+        if action is None:
+            raise PluginRequestError(f"unknown action '{action_id}'")
+        try:
+            clean = fields.apply(action.get("params", []), params or {})
+        except ValueError as exc:
+            raise PluginRequestError(str(exc))
+        try:
+            return record.instance.run_action(action_id, clean)
+        except (ActionError, ConnectorError) as exc:
+            raise PluginRequestError(str(exc))
+        except Exception as exc:
+            self.errors.record(plugin_id, f"action '{action_id}' crashed: {exc}", exc=exc)
+            raise PluginRequestError(f"the action crashed ({type(exc).__name__}: {exc}); see the error log")
+
+    def panel(self, plugin_id: str) -> list:
+        record = self._get(plugin_id)
+        if record.state != ENABLED:
+            return []
+        try:
+            return record.instance.panel() or []
+        except ConnectorError as exc:
+            return [{"type": "notice", "level": "error", "text": f"Server error: {exc}"}]
+        except Exception as exc:
+            self.errors.record(plugin_id, "error drawing the plugin page", exc=exc)
+            return [{"type": "notice", "level": "error", "text": f"The plugin page failed: {exc}"}]
+
+    # Server connection ----------------------------------------------------------------------
+
+    def reconnect(self) -> dict:
+        with self._lock:
+            if self.connector:
+                try:
+                    self.connector.close()
+                except Exception:
+                    pass
+            self.connector = None
+            self.connection_ok = False
+            self.server_info = {}
+            self.server_capabilities = set()
+            try:
+                connector = make_connector(self.config.connection(), self.data_dir)
+                info = connector.connect()
+                self.connector = connector
+                self.server_info = info.get("server", {})
+                self.server_capabilities = set(info.get("capabilities", []))
+                self.connection_ok = True
+                self.connection_error = ""
+                server_game = str(self.server_info.get("game_version", "") or "")
+                ours = self.config.game().get("version", "")
+                if server_game and ours and server_game != ours:
+                    self.errors.record(
+                        "connection",
+                        f"the server reports game version {server_game} but Canvas is set to {ours}; "
+                        "change it under Game settings if the server is right",
+                        level="warning",
+                    )
+                self.errors.info("connection", f"connected: {connector.describe()}")
+            except ConnectorError as exc:
+                self.connection_error = str(exc)
+                self.errors.record("connection", f"could not connect: {exc}", level="warning")
+            except Exception as exc:
+                self.connection_error = f"{type(exc).__name__}: {exc}"
+                self.errors.record("connection", "unexpected error while connecting", exc=exc)
+            self._evaluate_all()
+            return self.connection_status()
+
+    def connection_status(self) -> dict:
+        conn = self.config.connection()
+        return {
+            "game": self.config.game(),
+            "ok": self.connection_ok,
+            "error": self.connection_error,
+            "description": self.connector.describe() if self.connector else "",
+            "server": self.server_info,
+            "capabilities": sorted(self.server_capabilities),
+            "settings": {
+                "type": conn.get("type"),
+                "base_url": conn.get("base_url"),
+                "player_id": conn.get("player_id"),
+                "timeout_seconds": conn.get("timeout_seconds"),
+                "token_set": bool(conn.get("token")),
+                "extra_header_set": bool(conn.get("extra_header")),
+            },
+        }
+
+    def server_call(self, op: str, params: dict):
+        connector = self.connector
+        if connector is None or not self.connection_ok:
+            raise ConnectorError("Canvas is not connected to a server")
+        if op not in self.server_capabilities:
+            raise ConnectorError(f"the server does not provide '{op}'", code="missing_capability")
+        return connector.call(op, params)
+
+    # Helpers --------------------------------------------------------------------------------
+
+    def _get(self, plugin_id: str) -> PluginRecord:
+        record = self.records.get(plugin_id)
+        if record is None:
+            raise PluginRequestError(f"no plugin '{plugin_id}'", status=404)
+        return record
+
+    def describe_all(self) -> list:
+        with self._lock:
+            out = []
+            for record in sorted(self.records.values(), key=lambda r: r.manifest.get("name", r.id).lower()):
+                entry = self.config.plugin_entry(record.id)
+                settings = self._current_settings(record) if record.state != INVALID else {}
+                out.append(record.to_json(entry["enabled"], settings))
+            return out
+
+
+class PluginRequestError(Exception):
+    """A request from the interface that cannot be carried out; shown to the user as-is."""
+
+    def __init__(self, message: str, status: int = 409):
+        super().__init__(message)
+        self.status = status

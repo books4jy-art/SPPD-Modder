@@ -1,0 +1,25 @@
+{
+  "id": "server_inspector",
+  "name": "Server Inspector",
+  "version": "1.0.0",
+  "author": "Canvas",
+  "description": "Shows what the connected server supports and lets you look at a test player's data. It only reads; it changes nothing. Use it to check a server before writing plugins for it.",
+  "api_version": 1,
+  "framework": ">=0.1.0",
+  "entry": "plugin.py",
+  "requires_capabilities": ["server.info"],
+  "optional_capabilities": [
+    "players.list",
+    "player.get",
+    "cards.catalog",
+    "player.cards.get",
+    "player.decks.get",
+    "player.resources.get",
+    "player.energy.get"
+  ],
+  "settings": [
+    {"key": "show_raw_json", "type": "bool", "label": "Show raw JSON", "default": false,
+     "help": "Show the server's answers exactly as received, not as tables."},
+    {"key": "max_rows", "type": "int", "label": "Maximum table rows", "default": 50, "min": 1, "max": 1000}
+  ]
+}

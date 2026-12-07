@@ -1,0 +1,15 @@
+{
+  "id": "my_plugin",
+  "name": "My Plugin",
+  "version": "0.1.0",
+  "author": "Your name",
+  "description": "Copy this folder, rename it (folder name = id), and edit these files. Folders whose names start with _ are ignored.",
+  "api_version": 1,
+  "framework": ">=0.1.0",
+  "entry": "plugin.py",
+  "requires_capabilities": [],
+  "optional_capabilities": [],
+  "settings": [
+    {"key": "greeting", "type": "string", "label": "Greeting", "default": "Hello"}
+  ]
+}

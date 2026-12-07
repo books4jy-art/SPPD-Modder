@@ -1,0 +1,16 @@
+{
+  "id": "game_files",
+  "name": "Game Files Inspector",
+  "version": "1.0.0",
+  "author": "Canvas",
+  "description": "Reads your own copy of the game's data folder (Android/data/com.ubisoft.dragonfire/files) on this computer and reports what it contains: asset bundles, the Unity version they were built with, and the list of configuration entries (card, level and gear IDs). It never changes the files and never sends them anywhere.",
+  "api_version": 1,
+  "framework": ">=0.1.0",
+  "game_versions": [">=5.4.0, <5.5"],
+  "entry": "plugin.py",
+  "requires_capabilities": [],
+  "optional_capabilities": [],
+  "settings": [
+    {"key": "max_rows", "type": "int", "label": "Maximum table rows", "default": 400, "min": 10, "max": 5000}
+  ]
+}

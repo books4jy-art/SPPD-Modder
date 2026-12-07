@@ -1,0 +1,18 @@
+{
+  "id": "test_resources",
+  "name": "Test Resources",
+  "version": "1.0.0",
+  "author": "Canvas",
+  "description": "Set test currency and resource amounts for the test player, apply saved presets, and switch the server's development rules that lift resource costs.",
+  "api_version": 1,
+  "framework": ">=0.1.0",
+  "entry": "plugin.py",
+  "requires_capabilities": ["player.resources.get", "player.resources.set"],
+  "optional_capabilities": ["server.rules.get", "server.rules.set"],
+  "settings": [
+    {"key": "preset_small", "type": "int", "label": "Preset 'small' amount", "default": 1000, "min": 0, "max": 2000000000},
+    {"key": "preset_large", "type": "int", "label": "Preset 'large' amount", "default": 1000000, "min": 0, "max": 2000000000},
+    {"key": "max_amount", "type": "int", "label": "Highest amount this plugin will set", "default": 2000000000,
+     "min": 0, "max": 2000000000, "help": "A safety limit against typing mistakes."}
+  ]
+}

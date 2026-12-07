@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="canvas-secret" content="__CANVAS_SECRET__">
+<title>Phone Destroyer Canvas</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Phone Destroyer Canvas</h1>
+  <div id="conn-summary" class="conn">Loading…</div>
+  <div id="game-summary" class="conn"></div>
+  <button id="btn-game">Game settings</button>
+  <button id="btn-conn">Connection</button>
+  <button id="btn-rescan" title="Look for new plugin folders">Rescan plugins</button>
+</header>
+<main>
+  <nav id="plugin-list" aria-label="Plugins"></nav>
+  <section id="detail"><p class="muted">Choose a plugin on the left.</p></section>
+</main>
+<footer>
+  <details id="errors-box">
+    <summary>Error log (<span id="error-count">0</span>)</summary>
+    <button id="btn-clear-errors">Clear</button>
+    <div id="errors"></div>
+  </details>
+  <span id="version" class="muted"></span>
+</footer>
+
+<dialog id="conn-dialog">
+  <form id="conn-form" method="dialog">
+    <h2>Server connection</h2>
+    <label>Type
+      <select name="type">
+        <option value="sandbox">Sandbox (practice data on this computer)</option>
+        <option value="http_admin">Private server admin API</option>
+      </select>
+    </label>
+    <label>Server address <input name="base_url" placeholder="http://127.0.0.1:8780"></label>
+    <label>Admin token <input name="token" type="password" autocomplete="off" placeholder="leave empty to keep the current token"></label>
+    <label class="inline"><input name="clear_token" type="checkbox"> Remove the saved token</label>
+    <label>Extra header (optional) <input name="extra_header" autocomplete="off" placeholder="Name: value — leave empty to keep the current one"></label>
+    <label class="inline"><input name="clear_extra_header" type="checkbox"> Remove the saved extra header</label>
+    <label>Test player ID <input name="player_id" placeholder="e.g. test-player-1"></label>
+    <label>Timeout (seconds) <input name="timeout_seconds" type="number" min="1" max="120" step="1"></label>
+    <p class="muted">Canvas refuses addresses of the official game services; it only works with private servers.</p>
+    <div class="row">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button id="btn-conn-save" value="save">Save and connect</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="game-dialog">
+  <form id="game-form" method="dialog">
+    <h2>Game settings</h2>
+    <label>Game version your private server runs <input name="version" placeholder="5.4.2"></label>
+    <label>Game files folder (optional)
+      <input name="files_dir" placeholder="e.g. C:\SPPD\com.ubisoft.dragonfire">
+    </label>
+    <p class="muted">A copy of Android/data/com.ubisoft.dragonfire on this computer. Plugins only read it.</p>
+    <div class="row">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>
