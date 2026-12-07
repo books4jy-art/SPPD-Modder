@@ -39,3 +39,6 @@ local page (Host API level 1) or a way to make HTTP requests and draw simple for
 - Detection (`ForegroundTracker`, `GameWatchService`), the overlay (`OverlayController`) and
   any future in-game extension are separate pieces: detecting that the game is open grants no
   access to the game.
+
+See also [REAL_CLIENT_ASSESSMENT.md](REAL_CLIENT_ASSESSMENT.md): what it would take to connect
+SPPD Modder to a real client on a private server, and a proof-of-concept plan.
