@@ -227,12 +227,24 @@ function actionCard(p, a) {
     button.disabled = true;
     try {
       const data = await api("POST", `/api/plugins/${encodeURIComponent(p.id)}/actions/${encodeURIComponent(a.id)}`, { params: readForm(form, params) });
-      result.replaceChildren(...renderResult(data.result));
+      result.replaceChildren(...renderResult(data.result), ...changeStatus(data.changes));
     } catch (e) {
       result.replaceChildren(el("div", { class: "notice error" }, e.message));
     } finally { button.disabled = false; renderErrors(); }
   });
   return el("div", { class: "card" }, el("h3", {}, a.label || a.id), a.description ? el("p", { class: "muted" }, a.description) : null, form, result);
+}
+
+// What happened to the changes an action made (see the Diagnostics page for details).
+function changeStatus(changes) {
+  if (!changes || !changes.length) return [];
+  const counts = {};
+  for (const c of changes) counts[c.status] = (counts[c.status] || 0) + 1;
+  const summary = Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(", ");
+  const level = counts.failed || counts.mismatch ? "error" : counts.confirmed && Object.keys(counts).length === 1 ? "info" : "warning";
+  const first = changes[changes.length - 1];
+  return [el("div", { class: "notice " + level }, `Change status: ${summary}. ${first.detail || ""} `,
+    el("a", { href: "/integration" }, "Details"))];
 }
 
 function isBlocks(v) { return Array.isArray(v) && v.length > 0 && v.every(b => b && typeof b === "object" && typeof b.type === "string"); }

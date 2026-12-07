@@ -16,6 +16,7 @@ from pathlib import Path
 from . import ADMIN_API_VERSION, FRAMEWORK_VERSION, PLUGIN_API_VERSION, versioning
 from .connectors import CONNECTION_TYPES, ConnectorError
 from .connectors.http_admin import check_token
+from .integration import diagnostics
 from .plugin_manager import PluginRequestError
 from .sandbox_authority import GROUPS, AccessDenied, SandboxAuthority
 from .game import facts
@@ -136,6 +137,56 @@ class CanvasWebServer:
             self.manager.reconnect()
         return auth.summary()
 
+    MOCK_ACTIONS = ("client", "bridge", "rollback", "testers", "reset")
+
+    def _integration_post(self, what: str, body: dict):
+        m = self.manager
+        if what == "recheck":
+            ids = [body["id"]] if "id" in body else [c["id"] for c in m.changes.entries()]
+            out = []
+            for change_id in ids:
+                try:
+                    out.append(m.recheck_change(int(change_id)))
+                except (TypeError, ValueError):
+                    raise PluginRequestError("id must be a number", status=400)
+                except PluginRequestError as exc:
+                    if "id" in body:
+                        raise
+                    out.append({"id": change_id, "error": str(exc)})
+            return 200, {"changes": out}
+        if what == "clear":
+            m.changes.clear()
+            return 200, {"ok": True}
+        if what == "mock/token":
+            token = str(body.get("token", "")).strip()
+            if token and not token.startswith("mock_"):
+                raise PluginRequestError("the mock control token starts with 'mock_'", status=400)
+            m.mock_token = token
+            return 200, {"token_set": bool(token)}
+        if what == "mock/use_token":
+            # Switch the connection to a tester token made in the mock, keeping the mock controls.
+            m.mock_call("GET", "/mock/v1/state")  # refuses unless this is the mock
+            token = str(body.get("token", "")).strip()
+            if not token.startswith("cvt_MOCK_") and not token.startswith("mock_"):
+                raise PluginRequestError("only tokens made by the mock environment can be used here", status=400)
+            current = m.config.connection().get("token", "") or ""
+            if not m.mock_token and current.startswith("mock_"):
+                m.mock_token = current
+            m.config.set_connection({"token": check_token(token)})
+            return 200, m.reconnect()
+        if what.startswith("mock/") and what[5:] in self.MOCK_ACTIONS:
+            action = what[5:]
+            result = m.mock_call("POST", "/mock/v1/" + action, body)
+            if action == "rollback":
+                tracked = m.changes.by_journal(str(body.get("change_id", "")))
+                if tracked:
+                    m.changes.update(tracked["id"], rolled_back=True)
+            if action in ("bridge", "testers", "reset"):
+                # Bridge mode and tokens change what this connection may do: ask the server again.
+                m.reconnect()
+            return 200, {"result": result}
+        return 404, {"error": "not found"}
+
     def host_info(self) -> dict:
         """What a front end (web page, Android app, overlay, a future in-game host) needs to know."""
         return {
@@ -143,7 +194,7 @@ class CanvasWebServer:
             "framework": FRAMEWORK_VERSION,
             "plugins": [{"id": p["id"], "name": p["name"], "state": p["state"]} for p in self.manager.describe_all()],
             "pages": {"plugin": "/#plugin={id}", "plugin_list": "/", "compact": "&compact=1",
-                      "sandbox": "/sandbox#tab={tab}",
+                      "sandbox": "/sandbox#tab={tab}", "integration": "/integration",
                       "sandbox_tabs": ["collection", "decks", "battle", "energy", "settings", "access"]},
             "sandbox_groups": list(GROUPS),
             # A native host (one that renders panels itself instead of showing the web page)
@@ -165,6 +216,11 @@ class CanvasWebServer:
                          "facts": facts.facts()}
         if path == "/api/state":
             return 200, self.state()
+        if path == "/api/integration":
+            return 200, diagnostics(self.manager, self.manager.changes)
+        if path == "/api/integration/mock/state":
+            return 200, {"mock": self.manager.mock_call("GET", "/mock/v1/state"),
+                         "token_set": bool(self.manager.mock_token)}
         if path == "/api/errors":
             return 200, {"errors": self.errors.entries()}
         parts = path.strip("/").split("/")
@@ -220,6 +276,8 @@ class CanvasWebServer:
             return 200, {"ok": True}
         if path == "/api/sandbox/action":
             return 200, self._sandbox_action(body)
+        if path.startswith("/api/integration/"):
+            return self._integration_post(path[len("/api/integration/"):], body)
         if path == "/api/sandbox/authority":
             return 200, self._sandbox_authority_action(body)
         parts = path.strip("/").split("/")
@@ -234,7 +292,10 @@ class CanvasWebServer:
             if verb == "settings" and len(parts) == 4:
                 return 200, {"settings": m.update_settings(pid, body.get("values", {}))}
             if verb == "actions" and len(parts) == 5:
-                return 200, {"result": m.run_action(pid, parts[4], body.get("params", {}))}
+                before = m.changes.last_id()
+                result = m.run_action(pid, parts[4], body.get("params", {}))
+                # What happened to each change the action made (simulated, pending, confirmed, ...).
+                return 200, {"result": result, "changes": m.changes.since(before)}
         return 404, {"error": "not found"}
 
 
@@ -296,8 +357,8 @@ def _make_handler(app: CanvasWebServer):
             if not self._key_ok():
                 return self._send(403, {"error": "missing access key"})
             path = urllib.parse.urlparse(self.path).path
-            if path in ("/", "/index.html", "/sandbox"):
-                page = "sandbox.html" if path == "/sandbox" else "index.html"
+            if path in ("/", "/index.html", "/sandbox", "/integration"):
+                page = {"/sandbox": "sandbox.html", "/integration": "integration.html"}.get(path, "index.html")
                 html = (STATIC_DIR / page).read_text(encoding="utf-8")
                 html = html.replace("__CANVAS_SECRET__", app.session_secret)
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")

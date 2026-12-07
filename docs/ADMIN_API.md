@@ -62,6 +62,12 @@ Failure (any HTTP 4xx/5xx status):
 Error codes: `unauthorized` (401), `forbidden` (403), `bad_request` (400), `not_found` (404), `unknown_op` (404),
 `server_error` (500). The message is shown to the user as written.
 
+## Journal ids (optional)
+
+A server that journals changes (the SPPDPS bridge) may add `"journal": ["<id>", ...]` next to
+`result` or `error` in an operation's response. Canvas shows these ids with the change and uses
+them for rollback in the mock environment. Servers without a journal leave it out.
+
 ## Operations
 
 All `player.*` operations take `player_id` (text).

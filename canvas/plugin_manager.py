@@ -6,9 +6,10 @@ import json
 import re
 import sys
 import threading
+import time
 from pathlib import Path
 
-from . import FRAMEWORK_VERSION, PLUGIN_API_VERSION, fields, versioning
+from . import FRAMEWORK_VERSION, PLUGIN_API_VERSION, fields, integration, versioning
 from .connectors import ConnectorError, make_connector
 from .plugin_api import ActionError, CanvasPlugin, PluginContext
 
@@ -113,6 +114,10 @@ class PluginManager:
         self.server_info = {}
         self.server_capabilities = set()
         self.server_access = {}
+        # Changes made through server_call, with how far Canvas could confirm them.
+        self.changes = integration.ChangeTracker()
+        # The mock environment's control token (kept in memory only, never saved).
+        self.mock_token = ""
 
     # Startup and shutdown -------------------------------------------------------------------
 
@@ -430,7 +435,7 @@ class PluginManager:
                 self._note_data_source()
                 server_game = str(self.server_info.get("game_version", "") or "")
                 ours = self.config.game().get("version", "")
-                if server_game and ours and server_game != ours:
+                if server_game and ours and server_game != ours and self.server_info.get("mock") is not True:
                     self.errors.record(
                         "connection",
                         f"the server reports game version {server_game} but Canvas is set to {ours}; "
@@ -466,6 +471,11 @@ class PluginManager:
         """Optional server.info fields from the SPPDPS extension (docs/ADMIN_API.md): say plainly
         whether changes reach the game."""
         source = self.server_info.get("data_source")
+        if self.server_info.get("mock") is True:
+            self.errors.record("connection", "connected to the SPPD Modder MOCK environment: fictional accounts on this "
+                                             "computer, not a game server. Nothing here reaches Phone Destroyer.",
+                               level="warning")
+            return
         if source == "standalone":
             self.errors.record(
                 "connection",
@@ -477,7 +487,7 @@ class PluginManager:
             mode = self.server_info.get("bridge_mode", "")
             if mode == "read_only":
                 self.errors.record("connection", "the server's bridge is read-only: plugins can read real player "
-                                               "records but not change them")
+                                               "records but not change them", level="warning")
             elif mode == "dry_run":
                 self.errors.record("connection", "the server's bridge is in dry-run mode: changes are shown "
                                                  "but not saved", level="warning")
@@ -505,13 +515,89 @@ class PluginManager:
             },
         }
 
-    def server_call(self, op: str, params: dict):
+    def server_call(self, op: str, params: dict, plugin_id: str = ""):
         connector = self.connector
         if connector is None or not self.connection_ok:
             raise ConnectorError("Canvas is not connected to a server")
         if op not in self.server_capabilities:
             raise ConnectorError(f"the server does not provide '{op}'", code="missing_capability")
-        return connector.call(op, params)
+        if op not in integration.CHANGE_OPS:
+            return connector.call(op, params)
+        return self._tracked_change(connector, op, params, plugin_id)
+
+    def _tracked_change(self, connector, op: str, params: dict, plugin_id: str):
+        """Runs a change and records what happened to it (see canvas/integration.py)."""
+        kind = self.config.connection().get("type", "sandbox")
+        target = integration.where_changes_go(kind, self.server_info)
+        base = {"plugin": plugin_id or "-", "op": op, "params": dict(params or {}),
+                "player_id": (params or {}).get("player_id", ""), "target": target["kind"],
+                "server": connector.describe()}
+        try:
+            result, meta = connector.call_with_meta(op, params)
+        except ConnectorError as exc:
+            dry = exc.code == "forbidden" and str(exc).startswith("Dry run")
+            self.changes.record(dict(base, status=integration.SIMULATED if dry else integration.FAILED,
+                                     detail=str(exc), journal=exc.journal))
+            raise
+        journal = meta.get("journal", [])
+        if kind == "sandbox":
+            self.changes.record(dict(base, status=integration.SIMULATED, journal=journal, detail=target["text"]))
+            return result
+        status, detail, observed, expected = integration.readback(connector.call, self.server_capabilities, op, params)
+        if target["kind"] == "standalone" and status == integration.CONFIRMED:
+            status, detail = integration.SIMULATED, ("Saved in the extension's standalone file (read-back matched); "
+                                                     "the game does not read that file.")
+        self.changes.record(dict(base, status=status, detail=detail, journal=journal,
+                                 observed=observed, expected=expected))
+        return result
+
+    def recheck_change(self, change_id: int) -> dict:
+        """Reads a recorded change back again: has the value stayed?"""
+        entry = self.changes.get(change_id)
+        if not entry:
+            raise PluginRequestError(f"no change {change_id}", status=404)
+        if entry["status"] not in (integration.CONFIRMED, integration.MISMATCH, integration.PENDING, integration.CHANGED):
+            return entry
+        connector = self.connector
+        if connector is None or not self.connection_ok:
+            raise PluginRequestError("Canvas is not connected to a server")
+        if entry.get("server") != connector.describe():
+            raise PluginRequestError(f"this change was made on another connection ({entry.get('server')})")
+        status, detail, observed, _ = integration.readback(connector.call, self.server_capabilities,
+                                                           entry["op"], entry["params"])
+        if status == integration.MISMATCH and entry["status"] in (integration.CONFIRMED, integration.CHANGED):
+            status = integration.CHANGED
+            detail = (f"Recheck: the server now returns {observed!r}. It was changed again, rolled back, or "
+                      "overwritten (for example by a game client writing back its copy).")
+        elif status == integration.CONFIRMED:
+            detail = "Recheck: the server still returns the value. " + integration.CLIENT_CAVEAT
+        return self.changes.update(change_id, status=status, detail=detail, observed=observed,
+                                   rechecked=time.strftime("%Y-%m-%d %H:%M:%S"))
+
+    def mock_call(self, method: str, path: str, body=None):
+        """Drives the MOCK environment's control API. Refused unless the connected server says it
+        is the mock and runs on this computer."""
+        connector = self.connector
+        base_url = self.config.connection().get("base_url", "")
+        if connector is not None and self.connection_ok:
+            if self.server_info.get("mock") is not True or not connector.is_loopback():
+                raise PluginRequestError("the connected server is not the SPPD Modder mock environment on this computer; "
+                                         "mock controls are only for the mock", status=403)
+            self._mock_url = base_url
+        elif base_url and base_url == getattr(self, "_mock_url", None):
+            # The connection failed (for example a revoked tester token), but this address was the
+            # mock a moment ago: its controls stay usable so the token can be switched back on.
+            from .connectors.http_admin import HttpAdminConnector
+            connector = HttpAdminConnector(base_url, "")
+            if not connector.is_loopback():
+                raise PluginRequestError("mock controls only work with a mock server on this computer", status=403)
+        else:
+            raise PluginRequestError("connect to the mock server first")
+        token = self.mock_token or (self.config.connection().get("token", "") or "")
+        try:
+            return connector.mock_request(method, path, body, token=token)
+        except ConnectorError as exc:
+            raise PluginRequestError(str(exc), status=400)
 
     # Helpers --------------------------------------------------------------------------------
 

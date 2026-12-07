@@ -13,6 +13,7 @@
 import e, { NextFunction, Request, Response } from "express";
 import { AccessControl, Access, ChangeLog, DEFAULT_LIMITS, describeAccess } from "../Modules/CanvasAccess";
 import { getAdapter } from "../Modules/CanvasAdapter";
+import { journalIds } from "../Modules/CanvasBridge";
 import { DevRules, Energy, RULE_NAMES, StoreError } from "../Modules/CanvasStore";
 
 const ADMIN_API_VERSION = 1;
@@ -159,8 +160,8 @@ function allowedOps(a: Access): string[] {
   return (a.role === "admin" ? names : names.filter(n => a.ops.has(n))).sort();
 }
 
-function reply(res: Response, status: number, code: string, message: string) {
-  res.status(status).json({ ok: false, error: { code, message } });
+function reply(res: Response, status: number, code: string, message: string, journal?: string[]) {
+  res.status(status).json({ ok: false, error: { code, message }, ...(journal?.length ? { journal } : {}) });
 }
 
 function guard(req: Request, res: Response, next: NextFunction) {
@@ -204,15 +205,17 @@ App.post("/v1/op/:op", async (req, res) => {
     log(false, "operation not allowed for this tester");
     return reply(res, 403, "forbidden", `this tester token may not use '${name}'`);
   }
+  // Bridge journal ids of the changes this request made (or would have made, in a dry run).
+  const journal: string[] = [];
   try {
-    const result = await op(params, a);
+    const result = await journalIds.run(journal, () => op(params, a));
     log(true);
-    res.json({ ok: true, result });
+    res.json({ ok: true, result, ...(journal.length ? { journal } : {}) });
   } catch (err) {
     if (err instanceof StoreError) {
       log(false, err.message);
       const status = err.code === "not_found" ? 404 : err.code === "forbidden" ? 403 : 400;
-      return reply(res, status, err.code, err.message);
+      return reply(res, status, err.code, err.message, journal);
     }
     log(false, "internal error");
     console.error(err);

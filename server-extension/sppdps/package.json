@@ -7,7 +7,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "node --require ts-node/register --test tests/*.test.ts",
-    "mock-server": "ts-node tests/mock-server.ts"
+    "mock-server": "ts-node tests/mock-server.ts",
+    "mock-env": "ts-node mock-env/server.ts"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",

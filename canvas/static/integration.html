@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="canvas-secret" content="__CANVAS_SECRET__">
+<title>Integration diagnostics — Phone Destroyer Canvas</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; padding: 14px; }
+  .card { padding: 14px 16px; }
+  .wide { grid-column: 1 / -1; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px dashed var(--line); vertical-align: top; }
+  .st { font-weight: bold; text-transform: uppercase; font-size: 11px; padding: 1px 6px; border: 2px solid currentColor; white-space: nowrap; }
+  .st.confirmed { color: var(--ok); } .st.simulated { color: #3b7fc2; } .st.pending { color: var(--warn); }
+  .st.mismatch, .st.failed, .st.changed { color: var(--bad); }
+  .yes { color: var(--ok); font-weight: bold; } .no { color: var(--bad); font-weight: bold; }
+  .banner { margin: 12px 12px 0; padding: 10px 16px; font-weight: bold; border: 3px solid var(--ink); }
+  .banner.mock { background: repeating-linear-gradient(45deg, #ffe58a, #ffe58a 12px, #f4d35e 12px, #f4d35e 24px); }
+  .banner.real { background: #f6c8c3; } .banner.sim { background: #cfe1f6; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+  input, select { font: inherit; padding: 3px 6px; }
+  code { font-size: 12px; }
+  .vis-visible { color: var(--ok); } .vis-will_be_overwritten, .vis-visible_at_risk, .vis-not_stored { color: var(--bad); }
+  .vis-next_login, .vis-next_request { color: var(--warn); }
+  pre { white-space: pre-wrap; font-size: 12px; margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Integration diagnostics</h1>
+  <div id="conn-summary" class="conn">Loading…</div>
+  <button id="btn-refresh">Refresh</button>
+  <a class="btn-link-header" href="/">Plugins</a>
+  <a class="btn-link-header" href="/sandbox">Sandbox</a>
+</header>
+<div id="banner" class="banner"></div>
+<div class="grid">
+  <section class="card" id="where"></section>
+  <section class="card" id="bridge"></section>
+  <section class="card wide" id="changes"></section>
+  <section class="card wide" id="ops"></section>
+  <section class="card wide" id="plugins"></section>
+  <section class="card wide" id="mock" hidden></section>
+</div>
+<footer><span class="muted">This page reads Canvas's own records and what the server reports. It never guesses a value the server did not give.</span></footer>
+<script src="/static/integration.js"></script>
+</body>
+</html>

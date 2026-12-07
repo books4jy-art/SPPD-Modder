@@ -1,6 +1,6 @@
 {
   "//": "Same checks as upstream SPPDPS's tsconfig (strict, CommonJS, ESNext), so code that passes here passes there.",
-  "include": ["./Source", "./tests"],
+  "include": ["./Source", "./tests", "./mock-env"],
   "compilerOptions": {
     "target": "ESNext",
     "lib": ["ESNext"],

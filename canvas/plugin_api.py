@@ -38,7 +38,7 @@ class ServerAccess:
                 f"plugin '{self._plugin_id}' did not declare '{op}' in plugin.json "
                 f"(add it to requires_capabilities or optional_capabilities)"
             )
-        return self._manager.server_call(op, params)
+        return self._manager.server_call(op, params, plugin_id=self._plugin_id)
 
     @property
     def access(self) -> dict:

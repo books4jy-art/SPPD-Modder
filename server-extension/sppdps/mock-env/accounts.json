@@ -1,0 +1,35 @@
+{
+  "_mock": true,
+  "_notice": "FICTIONAL test accounts for the SPPD Modder mock environment. Not real players, not a real server, not the game's data format.",
+  "accounts": [
+    {
+      "player_id": "mock-alice", "name": "MOCK Alice", "level": 4, "behaviour": "per_request",
+      "coins": 1200, "cash": 50, "tickets": 4,
+      "energy": { "current": 8, "max": 10, "regen_seconds": 3 },
+      "cards": [ { "card_id": "mock_card_01", "level": 2, "copies": 5 }, { "card_id": "mock_card_02", "level": 1, "copies": 2 },
+                 { "card_id": "mock_card_05", "level": 3, "copies": 9 } ],
+      "decks": [ { "deck_id": "main", "name": "MOCK main deck", "cards": ["mock_card_01", "mock_card_02"] } ]
+    },
+    {
+      "player_id": "mock-bob", "name": "MOCK Bob", "level": 2, "behaviour": "login",
+      "coins": 300, "cash": 5, "tickets": 1,
+      "energy": { "current": 6, "max": 10, "regen_seconds": 3 },
+      "cards": [ { "card_id": "mock_card_03", "level": 1, "copies": 1 }, { "card_id": "mock_card_08", "level": 4, "copies": 7 } ],
+      "decks": [ { "deck_id": "main", "name": "MOCK Bob's deck", "cards": ["mock_card_08"] } ]
+    },
+    {
+      "player_id": "mock-carol", "name": "MOCK Carol", "level": 9, "behaviour": "session_cache",
+      "coins": 9000, "cash": 400, "tickets": 12,
+      "energy": { "current": 10, "max": 10, "regen_seconds": 3 },
+      "cards": [ { "card_id": "mock_card_04", "level": 5, "copies": 20 }, { "card_id": "mock_card_07", "level": 2, "copies": 3 } ],
+      "decks": [ { "deck_id": "pvp", "name": "MOCK Carol PvP", "cards": ["mock_card_04", "mock_card_07"] } ]
+    },
+    {
+      "player_id": "mock-dave", "name": "MOCK Dave (not in the bridge's players list)", "level": 1, "behaviour": "per_request",
+      "coins": 10, "cash": 0, "tickets": 0,
+      "energy": { "current": 8, "max": 10, "regen_seconds": 3 },
+      "cards": [], "decks": []
+    }
+  ],
+  "bridge_players": ["mock-alice", "mock-bob", "mock-carol"]
+}

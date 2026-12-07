@@ -19,6 +19,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { AsyncLocalStorage } from "async_hooks";
 import type { Actor, CardChange, DeckChange, PlayerDataAdapter, Profile } from "./CanvasAdapter";
 import { CardDefinition, Deck, DevRules, Energy, OwnedCard, StoreError } from "./CanvasStore";
 
@@ -254,6 +255,13 @@ export class Journal {
   }
 }
 
+/**
+ * The journal ids of the changes made while handling one admin API request. The route runs each
+ * operation inside journalIds.run([...]) and returns the ids, so Canvas can show a change's
+ * journal entry and offer to roll it back.
+ */
+export const journalIds = new AsyncLocalStorage<string[]>();
+
 export function newChangeId(): string {
   return `${Date.now().toString(36)}-${crypto.randomBytes(4).toString("hex")}`;
 }
@@ -459,6 +467,7 @@ export class BridgeAdapter implements PlayerDataAdapter {
     if (this.backend.isOnline && !this.config.allow_online_writes && await this.backend.isOnline(playerId))
       throw new StoreError("forbidden", `player '${playerId}' is in a game session; changes could be overwritten. Try again when they are offline.`);
     const id = newChangeId();
+    journalIds.getStore()?.push(id);
     const base = { id, who: by.name, role: by.role, player_id: playerId, op };
     if (this.config.mode === "dry_run") {
       const copy = await this.record(playerId);

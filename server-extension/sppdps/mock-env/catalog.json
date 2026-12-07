@@ -1,0 +1,10 @@
+[
+  { "card_id": "mock_card_01", "name": "MOCK Card 01 (fictional)", "rarity": "common", "theme": "mock-red", "cost": 2, "max_level": 7 },
+  { "card_id": "mock_card_02", "name": "MOCK Card 02 (fictional)", "rarity": "common", "theme": "mock-red", "cost": 3, "max_level": 7 },
+  { "card_id": "mock_card_03", "name": "MOCK Card 03 (fictional)", "rarity": "rare", "theme": "mock-red", "cost": 4, "max_level": 7 },
+  { "card_id": "mock_card_04", "name": "MOCK Card 04 (fictional)", "rarity": "rare", "theme": "mock-blue", "cost": 3, "max_level": 7 },
+  { "card_id": "mock_card_05", "name": "MOCK Card 05 (fictional)", "rarity": "epic", "theme": "mock-blue", "cost": 5, "max_level": 5 },
+  { "card_id": "mock_card_06", "name": "MOCK Card 06 (fictional)", "rarity": "epic", "theme": "mock-blue", "cost": 1, "max_level": 5 },
+  { "card_id": "mock_card_07", "name": "MOCK Card 07 (fictional)", "rarity": "legendary", "theme": "mock-neutral", "cost": 6, "max_level": 5 },
+  { "card_id": "mock_card_08", "name": "MOCK Card 08 (fictional)", "rarity": "common", "theme": "mock-neutral", "cost": 2, "max_level": 7 }
+]
