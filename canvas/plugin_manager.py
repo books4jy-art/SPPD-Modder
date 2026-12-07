@@ -427,6 +427,7 @@ class PluginManager:
                 self.server_access = access if isinstance(access, dict) else {}
                 self.connection_ok = True
                 self.connection_error = ""
+                self._note_data_source()
                 server_game = str(self.server_info.get("game_version", "") or "")
                 ours = self.config.game().get("version", "")
                 if server_game and ours and server_game != ours:
@@ -460,6 +461,29 @@ class PluginManager:
                 self.errors.record("connection", "unexpected error while connecting", exc=exc)
             self._evaluate_all()
             return self.connection_status()
+
+    def _note_data_source(self):
+        """Optional server.info fields from the SPPDPS extension (docs/ADMIN_API.md): say plainly
+        whether changes reach the game."""
+        source = self.server_info.get("data_source")
+        if source == "standalone":
+            self.errors.record(
+                "connection",
+                "this server keeps Canvas data in its own file (standalone): the game does not see "
+                "changes made here. The server's operator can connect it to real player records with the bridge.",
+                level="warning",
+            )
+        elif source == "bridge":
+            mode = self.server_info.get("bridge_mode", "")
+            if mode == "read_only":
+                self.errors.record("connection", "the server's bridge is read-only: plugins can read real player "
+                                               "records but not change them")
+            elif mode == "dry_run":
+                self.errors.record("connection", "the server's bridge is in dry-run mode: changes are shown "
+                                                 "but not saved", level="warning")
+            else:
+                self.errors.record("connection", "connected to the server's real player records through the bridge "
+                                               "(every change is journalled on the server)", level="info")
 
     def connection_status(self) -> dict:
         conn = self.config.connection()

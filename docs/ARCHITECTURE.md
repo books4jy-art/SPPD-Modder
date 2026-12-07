@@ -149,9 +149,11 @@ use operations it declared, so you can see exactly what each plugin can touch.
 
 ### Needs administrative access on the private server
 The server must implement the matching operations in `ADMIN_API.md` and give you a token.
-For SPPDPS this now exists: `server-extension/sppdps/` (tested against SPPDPS `main`). The
-plugins below are written: Card Lab, Test Resources, Energy Lab. What is still missing is on the
-game side: SPPDPS has no routes that let the 5.4.2 client log in and load this player data.
+For SPPDPS this now exists: `server-extension/sppdps/` (verified on upstream commit `137fae9`).
+The plugins below are written: Card Lab, Test Resources, Energy Lab. Upstream SPPDPS has no game
+routes and stores no player data, so by default the extension keeps its own file, which the game
+does not read. Its player-data bridge (`server-extension/sppdps/docs/BRIDGE_DESIGN.md`) connects the
+plugins to a server's real records once an operator provides them.
 
 | Feature | Operations needed |
 |---|---|

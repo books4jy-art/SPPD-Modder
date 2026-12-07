@@ -1,0 +1,8 @@
+{
+  "_mock": "MOCK RECORD with bad data: coins is text, cash is missing, energy has no max.",
+  "account": { "id": "broken-player", "displayName": "Broken" },
+  "wallet": { "coins": "1200" },
+  "energyState": { "current": 8, "regenSeconds": 3 },
+  "collection": [],
+  "decks": {}
+}

@@ -131,8 +131,15 @@ set the environment variable `CANVAS_ADMIN_TOKEN` before starting Canvas.
 
 ## Server side (SPPDPS)
 
-`server-extension/sppdps/` adds the admin API and a player store to an SPPDPS server. See its
-README for the files to copy and the `.env` setting.
+`server-extension/sppdps/` is the **operator package** for SPPDPS. It contains the admin API,
+tester tokens and a player-data bridge to the server's real player records, plus install steps,
+permissions, data contract, security and rollback procedures, a test plan starting with one value
+for one player, and the questions an operator must answer first. It was verified on upstream
+SPPDPS (commit `137fae9`).
+
+Upstream SPPDPS stores no player data, so out of the box the extension keeps its own file **that
+the game does not read**. Canvas says so in its header ("server data: standalone file"). Changes
+reach a real client only after an operator connects the bridge to their server's records.
 
 If you are a tester rather than the operator, the operator can give you a **tester token**: it
 works only on your test account, within limits they choose, and every change is logged for them.

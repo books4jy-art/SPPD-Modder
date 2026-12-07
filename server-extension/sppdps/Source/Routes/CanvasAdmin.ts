@@ -1,7 +1,8 @@
 /*
  * Canvas admin API, version 1 (see docs/ADMIN_API.md).
  *
- * SPPDPS loads this file automatically from Source/Routes and mounts it at /admin.
+ * SPPDPS (Source/Handlers/Server.ts) loads every file in Source/Routes (bin/Routes when built)
+ * and mounts this one at /admin. Upstream SPPDPS has no Source/Routes folder: create it.
  * It is OFF unless CANVAS_ADMIN_TOKEN is set in .env or the testers file lists a tester.
  * By default it only answers requests from this computer; set CANVAS_ADMIN_ALLOW_REMOTE=true
  * to allow other machines (then use HTTPS or a private network).
@@ -11,14 +12,15 @@
  */
 import e, { NextFunction, Request, Response } from "express";
 import { AccessControl, Access, ChangeLog, DEFAULT_LIMITS, describeAccess } from "../Modules/CanvasAccess";
-import { effectiveRules, getPlayerStore, Player, RULE_NAMES, StoreError } from "../Modules/CanvasStore";
+import { getAdapter } from "../Modules/CanvasAdapter";
+import { DevRules, Energy, RULE_NAMES, StoreError } from "../Modules/CanvasStore";
 
 const ADMIN_API_VERSION = 1;
 const ALLOW_REMOTE = (process.env.CANVAS_ADMIN_ALLOW_REMOTE ?? "false") === "true";
 const GAME_VERSION = process.env.CANVAS_GAME_VERSION ?? "5.4.2";
 
 type Params = Record<string, unknown>;
-type Op = (p: Params, access: Access) => unknown;
+type Op = (p: Params, access: Access) => unknown | Promise<unknown>;
 
 const READ_ONLY_OPS = new Set([
   "server.info", "players.list", "player.get", "cards.catalog", "player.cards.get", "player.decks.get",
@@ -56,150 +58,104 @@ function atMost(value: number, max: number | undefined, what: string): number {
   return value;
 }
 
-const store = getPlayerStore();
 const access = new AccessControl(process.env.CANVAS_ADMIN_TOKEN ?? "");
 const changeLog = new ChangeLog();
 
-function player(p: Params, a: Access): Player {
+/** The player id, after checking a tester token may use it. */
+function playerId(p: Params, a: Access): string {
   const id = str(p, "player_id");
   if (a.role === "tester" && !a.players.has(id)) forbid(`this tester token cannot use player '${id}'`);
-  return store.player(id);
+  return id;
 }
 
-const ops: Record<string, Op> = {
-  "server.info": () => ({ name: "SPPDPS", version: "dev", environment: process.env.ENVIRONMENT ?? "develop", game_version: GAME_VERSION }),
-  "players.list": (_p, a) =>
-    Object.values(store.world().players)
-      .filter(pl => a.role === "admin" || a.players.has(pl.profile.player_id))
-      .map(pl => pl.profile),
-  "player.get": (p, a) => player(p, a).profile,
-  "player.create": p => store.createPlayer(str(p, "player_id"), typeof p.name === "string" ? p.name : "Test Player").profile,
-  "cards.catalog": () => store.world().card_catalog,
+const actor = (a: Access) => ({ name: a.name, role: a.role });
 
-  "player.cards.get": (p, a) => player(p, a).cards,
+function rule(p: Params): keyof DevRules {
+  const name = str(p, "rule");
+  if (!(RULE_NAMES as readonly string[]).includes(name)) fail(`unknown rule '${name}'`);
+  if (typeof p.value !== "boolean") fail("value must be true or false");
+  return name as keyof DevRules;
+}
+
+// Parameter checks and tester limits are here; where the data lives is the adapter's business
+// (Modules/CanvasAdapter.ts: standalone file or bridge to the server's own records).
+const ops: Record<string, Op> = {
+  "server.info": () => ({
+    name: "SPPDPS", version: "dev", environment: process.env.ENVIRONMENT ?? "develop", game_version: GAME_VERSION,
+    ...getAdapter().info(),
+  }),
+  "players.list": async (_p, a) =>
+    (await getAdapter().listProfiles()).filter(pl => a.role === "admin" || a.players.has(pl.player_id)),
+  "player.get": (p, a) => getAdapter().profile(playerId(p, a)),
+  "player.create": p => getAdapter().createPlayer(str(p, "player_id"), typeof p.name === "string" ? p.name : "Test Player"),
+  "cards.catalog": () => getAdapter().catalog(),
+
+  "player.cards.get": (p, a) => getAdapter().cards(playerId(p, a)),
   "player.cards.set": (p, a) => {
-    const pl = player(p, a);
+    const id = playerId(p, a);
     const cardId = str(p, "card_id");
-    const def = store.world().card_catalog.find(c => c.card_id === cardId);
-    if (!def) throw new StoreError("not_found", `no card '${cardId}' in the catalogue`);
-    if (p.remove === true) {
-      pl.cards = pl.cards.filter(c => c.card_id !== cardId);
-      store.save();
-      return { card_id: cardId, removed: true };
-    }
+    if (p.remove === true) return getAdapter().setCard(id, { card_id: cardId, remove: true }, actor(a));
     // Check everything before changing anything.
     let level: number | undefined;
     let copies: number | undefined;
-    if ("level" in p) {
-      level = int(p, "level", 1);
-      if (level > def.max_level) fail(`level must be between 1 and ${def.max_level}`);
-      atMost(level, limit(a, "max_card_level"), "card level");
-    }
+    if ("level" in p) level = atMost(int(p, "level", 1), limit(a, "max_card_level"), "card level");
     if ("copies" in p) copies = atMost(int(p, "copies"), limit(a, "max_card_copies"), "card copies");
-    let entry = pl.cards.find(c => c.card_id === cardId);
-    if (!entry) {
-      entry = { card_id: cardId, level: 1, copies: 0 };
-      pl.cards.push(entry);
-    }
-    if (level !== undefined) entry.level = level;
-    if (copies !== undefined) entry.copies = copies;
-    store.save();
-    return entry;
+    return getAdapter().setCard(id, { card_id: cardId, level, copies }, actor(a));
   },
 
-  "player.decks.get": (p, a) => player(p, a).decks,
+  "player.decks.get": (p, a) => getAdapter().decks(playerId(p, a)),
   "player.decks.set": (p, a) => {
-    const pl = player(p, a);
+    const id = playerId(p, a);
     const deckId = str(p, "deck_id");
     const ids = p.card_ids;
     if (!Array.isArray(ids) || !ids.every(x => typeof x === "string")) fail("card_ids must be a list of card IDs");
-    const known = new Set(store.world().card_catalog.map(c => c.card_id));
-    const unknown = ids.filter(id => !known.has(id));
-    if (unknown.length) fail(`unknown card ids: ${unknown.join(", ")}`);
-    if (!effectiveRules(store.world(), pl).allow_any_card_in_decks) {
-      const owned = new Set(pl.cards.filter(c => c.copies > 0).map(c => c.card_id));
-      const missing = ids.filter(id => !owned.has(id));
-      if (missing.length) fail(`the player does not own: ${missing.join(", ")} (turn on the rule allow_any_card_in_decks to skip this check)`);
-    }
-    let deck = pl.decks.find(d => d.deck_id === deckId);
-    if (!deck) {
-      deck = { deck_id: deckId, name: deckId, card_ids: [] };
-      pl.decks.push(deck);
-    }
-    if (typeof p.name === "string") deck.name = p.name;
-    deck.card_ids = [...ids];
-    store.save();
-    return deck;
+    return getAdapter().setDeck(id, { deck_id: deckId, name: typeof p.name === "string" ? p.name : undefined, card_ids: ids as string[] }, actor(a));
   },
 
-  "player.resources.get": (p, a) => {
-    const pl = player(p, a);
-    for (const r of store.world().resource_types) pl.resources[r] ??= 0;
-    return pl.resources;
-  },
-  "player.resources.set": (p, a) => {
-    const pl = player(p, a);
+  "player.resources.get": (p, a) => getAdapter().resources(playerId(p, a)),
+  "player.resources.set": async (p, a) => {
+    const id = playerId(p, a);
     const resource = str(p, "resource");
-    if (!store.world().resource_types.includes(resource)) fail(`unknown resource '${resource}'`);
+    if (!(await getAdapter().resourceTypes()).includes(resource)) fail(`unknown resource '${resource}'`);
     let amount = int(p, "amount");
     if (a.role === "tester") {
       const own = a.limits.resource_limits?.[resource];
       amount = atMost(amount, own ?? limit(a, "max_resource_amount"), `'${resource}'`);
     }
-    pl.resources[resource] = amount;
-    store.save();
-    return pl.resources;
+    return getAdapter().setResource(id, resource, amount, actor(a));
   },
 
-  "player.energy.get": (p, a) => player(p, a).energy,
-  "player.energy.set": (p, a) => {
-    const energy = player(p, a).energy;
-    const next = { ...energy };
+  "player.energy.get": (p, a) => getAdapter().energy(playerId(p, a)),
+  "player.energy.set": async (p, a) => {
+    const id = playerId(p, a);
+    const current = await getAdapter().energy(id);
+    const next: Partial<Energy> = {};
     for (const key of ["current", "max", "regen_seconds"] as const) {
       if (key in p) next[key] = int(p, key);
     }
-    atMost(next.max, limit(a, "max_energy"), "maximum energy");
-    atMost(next.current, limit(a, "max_energy"), "current energy");
+    const merged = { ...current, ...next };
+    atMost(merged.max, limit(a, "max_energy"), "maximum energy");
+    atMost(merged.current, limit(a, "max_energy"), "current energy");
     if ("regen_seconds" in p && a.role === "tester") {
       const min = limit(a, "min_regen_seconds") ?? 0;
-      if (next.regen_seconds < min) forbid(`regeneration time cannot be below ${min} seconds for this tester token`);
-      atMost(next.regen_seconds, limit(a, "max_regen_seconds"), "regeneration time");
+      if (merged.regen_seconds < min) forbid(`regeneration time cannot be below ${min} seconds for this tester token`);
+      atMost(merged.regen_seconds, limit(a, "max_regen_seconds"), "regeneration time");
     }
-    Object.assign(energy, next);
-    store.save();
-    return energy;
+    return getAdapter().setEnergy(id, next, actor(a));
   },
 
   // Development rules for one account only. Rules shown are the ones that apply to that player.
-  "player.rules.get": (p, a) => {
-    const pl = player(p, a);
-    return { ...effectiveRules(store.world(), pl), account_only: { ...(pl.rules ?? {}) } };
-  },
-  "player.rules.set": (p, a) => {
-    const pl = player(p, a);
-    const rule = str(p, "rule");
-    if (!(RULE_NAMES as readonly string[]).includes(rule)) fail(`unknown rule '${rule}'`);
-    if (typeof p.value !== "boolean") fail("value must be true or false");
-    pl.rules = { ...(pl.rules ?? {}), [rule]: p.value };
-    store.save();
-    return { ...effectiveRules(store.world(), pl), account_only: { ...pl.rules } };
-  },
+  "player.rules.get": (p, a) => getAdapter().playerRules(playerId(p, a)),
+  "player.rules.set": (p, a) => getAdapter().setPlayerRule(playerId(p, a), rule(p), p.value as boolean, actor(a)),
 
   // Server-wide rules: admin token only.
-  "server.rules.get": () => store.world().rules,
-  "server.rules.set": p => {
-    const rules = store.world().rules;
-    const rule = str(p, "rule");
-    if (!(rule in rules)) fail(`unknown rule '${rule}'`);
-    if (typeof p.value !== "boolean") fail("value must be true or false");
-    rules[rule as keyof typeof rules] = p.value;
-    store.save();
-    return rules;
-  },
+  "server.rules.get": () => getAdapter().serverRules(),
+  "server.rules.set": (p, a) => getAdapter().setServerRule(rule(p), p.value as boolean, actor(a)),
 };
 
 function allowedOps(a: Access): string[] {
-  const names = Object.keys(ops);
+  const supported = getAdapter().supportedOps();
+  const names = Object.keys(ops).filter(n => supported.has(n));
   return (a.role === "admin" ? names : names.filter(n => a.ops.has(n))).sort();
 }
 
@@ -221,23 +177,23 @@ function guard(req: Request, res: Response, next: NextFunction) {
 const App = e.Router();
 App.use(guard);
 
-App.get("/v1/capabilities", (_req, res) => {
+App.get("/v1/capabilities", async (_req, res) => {
   const a = res.locals.access as Access;
   res.json({
     ok: true,
     result: {
       admin_api_version: ADMIN_API_VERSION,
-      server: ops["server.info"]({}, a),
+      server: await ops["server.info"]({}, a),
       capabilities: allowedOps(a),
       access: describeAccess(a),
     },
   });
 });
 
-App.post("/v1/op/:op", (req, res) => {
+App.post("/v1/op/:op", async (req, res) => {
   const a = res.locals.access as Access;
   const name = String(req.params.op);
-  const op = Object.prototype.hasOwnProperty.call(ops, name) ? ops[name] : undefined;
+  const op = Object.prototype.hasOwnProperty.call(ops, name) && getAdapter().supportedOps().has(name) ? ops[name] : undefined;
   if (!op) return reply(res, 404, "unknown_op", `operation '${name}' is not supported`);
   const params: Params = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
   const logged = !READ_ONLY_OPS.has(name);
@@ -249,7 +205,7 @@ App.post("/v1/op/:op", (req, res) => {
     return reply(res, 403, "forbidden", `this tester token may not use '${name}'`);
   }
   try {
-    const result = op(params, a);
+    const result = await op(params, a);
     log(true);
     res.json({ ok: true, result });
   } catch (err) {
@@ -263,5 +219,10 @@ App.post("/v1/op/:op", (req, res) => {
     reply(res, 500, "server_error", "internal error; see the server log");
   }
 });
+
+// Note: SPPDPS parses JSON bodies for all routes before this router runs. A malformed body is
+// answered by Express itself (HTTP 400, an HTML page; with a stack trace unless
+// NODE_ENV=production). Express 5 does not pass that error into a mounted router, so this file
+// cannot change it; Canvas never sends malformed bodies. See docs/COMPATIBILITY.md.
 
 export default { App, DefaultAPI: "/admin" };

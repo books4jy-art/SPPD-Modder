@@ -1,0 +1,15 @@
+{
+  "_mock": "MOCK RECORD for tests. Not the SPPDPS format and not the game's format.",
+  "account": { "id": "test-player-1", "displayName": "Mock Tester", "pvpLevel": 3, "createdAt": "2026-01-01T00:00:00Z" },
+  "wallet": { "coins": 1200, "cash": 50, "tickets": 4 },
+  "energyState": { "current": 8, "max": 10, "regenSeconds": 3 },
+  "collection": [
+    { "cardId": "c_stan", "lvl": 2, "count": 5, "obtainedAt": "2026-01-02" },
+    { "cardId": "c_kyle", "lvl": 1, "count": 1, "obtainedAt": "2026-01-03" },
+    { "cardId": "c_fireball", "lvl": 3, "count": 9, "obtainedAt": "2026-01-04" }
+  ],
+  "decks": {
+    "main": { "title": "Main deck", "cards": ["c_stan", "c_kyle"], "favorite": true }
+  },
+  "serverOnly": { "banFlags": 0, "deviceIds": ["mock-device"] }
+}

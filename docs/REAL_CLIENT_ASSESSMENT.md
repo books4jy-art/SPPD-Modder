@@ -110,7 +110,7 @@ readers, accessibility or screen-reading adapters.
 | Saying which operations apply when (§4.6), and what the client reports (§4.3) | Operator | Only they know their server's handlers. |
 | How players' clients reach the server | Operator | **[Verified] from its README:** SPPDPS's client setup uses patches to the game's `libil2cpp.so` (license check and certificate validation) for 5.3.7. SPPD Modder does not make, distribute or apply those patches. Whether the operator's client distribution is authorised is between them and the rights holder. |
 | Anything *inside* the client (a host for SPPD Modder pages) | Rights holder (Ubisoft / RedLynx) | Only they can add an extension point to their client. There is no sign they will. |
-| Current SPPDPS layout | Operator / upstream | **[Verified]:** upstream SPPDPS now has `Source/Handlers` and `Source/Modules`, and no `Source/Routes`. Our install note says to create `Source/Routes`. Whether its loader still picks the file up there is [Unknown] and must be re-tested against the current upstream. |
+| Current SPPDPS layout | Operator / upstream | **[Verified], updated:** upstream has no `Source/Routes`, but its loader (`Handlers/Server.ts`) reads that folder and crashes without it. With the folder created, the extension loads and works (both `ts-node` and built). Full record: `server-extension/sppdps/docs/COMPATIBILITY.md`. |
 | Player-data storage in SPPDPS | Upstream | **[Verified] (our own extension's header):** "SPPDPS does not yet store players, cards, currencies or energy". The last upstream commits are from June 2025 ([commits](https://github.com/NOTPIES/SPPDPS/commits/main/)). |
 
 ## 6. Proof-of-concept plan (authorised test environment)
@@ -129,7 +129,7 @@ overlay. Do it without touching the client.
 
 | # | Step | Who | Result / measure |
 |---|---|---|---|
-| 0 | Re-test `server-extension/sppdps` against current upstream SPPDPS. Fix the install path (`Routes` vs `Handlers`). | Us | Extension loads; `GET /admin/v1/capabilities` answers on a local SPPDPS. |
+| 0 | Re-test `server-extension/sppdps` against current upstream SPPDPS. Fix the install path (`Routes` vs `Handlers`). | Us | **Done** (Dec 2026): `tools/check-upstream.sh` passes on commit `137fae9`. The bridge and the operator test plan are in `server-extension/sppdps/docs/`. |
 | 1 | List which data the server already keeps for real (account, collection, currencies, decks) and which handlers the client calls for it. | Operator, with us | A table: game data → server handler → `PlayerStore` method. |
 | 2 | Build the data bridge for **one** value first: coins (`player.resources.get/set`). | Operator or us, reviewed by operator | Canvas reads the same coins the client shows. |
 | 3 | End-to-end check: Test Resources plugin with the tester token sets coins; restart the game; read it in the client. | Tester | Pass/fail, plus *when* it shows up: at once, after a sync, or after a restart. Record it as the `applies` value. |

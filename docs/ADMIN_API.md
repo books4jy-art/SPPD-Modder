@@ -40,6 +40,11 @@ List only the operations you actually implement, and for a tester token only the
 `max_card_level`, `max_card_copies`, `max_energy`, `min_regen_seconds`, `max_regen_seconds`). Canvas switches off plugins that need others.
 `game_version` is optional; Canvas warns if it differs from the version set in Canvas.
 
+Optional, also in `server`: `data_source` says where the server keeps what Canvas changes:
+`"standalone"` means a separate store that the game does not read, so Canvas warns that changes won't reach
+the game; `"bridge"` means the server's real player records. With `"bridge"`, `bridge_mode` is
+`read_only`, `dry_run` or `write`. Servers that omit these fields work as before.
+
 ## `POST /admin/v1/op/<operation>`
 
 Body: a JSON object of parameters. Success:
@@ -96,6 +101,7 @@ its `plugin.json` and the server lists them in `capabilities`. Use dotted lowerc
 
 ## Adding it to SPPDPS
 
-A finished, tested implementation is in `server-extension/sppdps/` with install steps. If SPPDPS
+A tested implementation is in `server-extension/sppdps/` with install steps, compatibility record,
+player-data bridge and an operator test plan. If SPPDPS
 runs with `ENDPOINT_AUTHENTICATION`, enter that header under *Extra header* in Canvas's
 Connection dialog.

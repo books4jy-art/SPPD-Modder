@@ -63,6 +63,13 @@ async function refresh() {
   renderHeader(); renderList(); await renderDetail(); await renderErrors();
 }
 
+// Optional server.info fields from the SPPDPS extension: where the server keeps what plugins change.
+function dataSourceNote(server) {
+  if (server.data_source === "standalone") return " · server data: standalone file (the game does not see changes)";
+  if (server.data_source === "bridge") return ` · server data: real player records (bridge, ${String(server.bridge_mode || "").replace("_", " ")})`;
+  return "";
+}
+
 function renderHeader() {
   const c = state.connection;
   const box = document.getElementById("conn-summary");
@@ -72,7 +79,8 @@ function renderHeader() {
     c.settings.player_id ? ` · player ${c.settings.player_id}` : "",
     c.ok && c.access && c.access.role === "tester"
       ? ` · tester token "${c.access.name}" (${(c.access.players || []).join(", ") || "no players"})` : "",
-    c.ok && c.access && c.access.role === "admin" ? " · admin token" : ""
+    c.ok && c.access && c.access.role === "admin" ? " · admin token" : "",
+    c.ok ? dataSourceNote(c.server || {}) : ""
   );
   document.getElementById("game-summary").textContent =
     `Game ${c.game.version || "?"}${c.game.files_dir ? " · files set" : ""}`;

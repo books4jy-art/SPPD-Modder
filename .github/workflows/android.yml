@@ -18,7 +18,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Run Canvas tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: SPPDPS extension tests (bridge on mock records)
+        working-directory: server-extension/sppdps
+        run: npm install --no-audit --no-fund && npm run typecheck && npm test
+      - name: Run Canvas tests (includes Canvas ↔ bridge end-to-end)
         run: python -m unittest -v
       - uses: android-actions/setup-android@v3
       - name: Android tests (Robolectric)

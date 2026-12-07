@@ -1,36 +1,99 @@
-# Canvas admin API for SPPDPS
+# Canvas operator package for SPPDPS
 
-Two files that add the Canvas admin API (see `../../docs/ADMIN_API.md`) to an
-[SPPDPS](https://github.com/NOTPIES/SPPDPS) server. Tested with SPPDPS `main` (Express 5,
-TypeScript 5.8): type-checks under its strict settings, loads through its route loader, and
-passes the Canvas plugin checks end to end.
+Server-side files that give an [SPPDPS](https://github.com/NOTPIES/SPPDPS) server the Canvas admin
+API (`../../docs/ADMIN_API.md`), tester tokens, and a **player-data bridge** to the server's own
+player records. This package is for **server operators**. It never touches the game client.
 
-| File | Goes to | What it is |
+> **Status (December 2026).** Verified to load and work on upstream SPPDPS commit `137fae9` (Node 22,
+> Express 5.3, TypeScript 5.9): see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+> **Upstream SPPDPS stores no player data and has no game routes.** With the default *standalone*
+> data source, Canvas changes are kept in a separate file that **the game does not read**. For a
+> change to reach a real client, the operator must connect the *bridge* to the server's real player
+> records. That needs the operator's storage and answers to
+> [docs/OPERATOR_QUESTIONS.md](docs/OPERATOR_QUESTIONS.md).
+
+| Document | For |
+|---|---|
+| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Upstream structure, every incompatibility found, the verification record |
+| [docs/BRIDGE_DESIGN.md](docs/BRIDGE_DESIGN.md) | How the bridge connects plugins to real records, and what cannot be verified without you |
+| [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | What the server and the tester need |
+| [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) | Fields and interfaces, with a table for you to fill in |
+| [docs/SECURITY_AND_ROLLBACK.md](docs/SECURITY_AND_ROLLBACK.md) | Safe operation, logs, rollback, uninstall |
+| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | The first test: one player, one value (coins) |
+| [docs/OPERATOR_QUESTIONS.md](docs/OPERATOR_QUESTIONS.md) | What you need to answer first |
+
+## Contents
+
+| File | Goes to (in SPPDPS) | What it is |
 |---|---|---|
-| `Source/Routes/CanvasAdmin.ts` | `SPPDPS/Source/Routes/` | The admin API, mounted at `/admin`. |
-| `Source/Modules/CanvasStore.ts` | `SPPDPS/Source/Modules/` | A player store (cards, decks, currencies, energy, development rules) kept in a JSON file. |
-| `Source/Modules/CanvasAccess.ts` | `SPPDPS/Source/Modules/` | Admin and tester tokens, limits, change log. |
-| `Source/Tools/CanvasTesters.ts` | `SPPDPS/Source/Tools/` | Command to create and manage tester tokens. |
+| `Source/Routes/CanvasAdmin.ts` | `Source/Routes/` | The admin API, mounted at `/admin` by SPPDPS's route loader. |
+| `Source/Modules/CanvasAdapter.ts` | `Source/Modules/` | Chooses the data source (standalone or bridge). |
+| `Source/Modules/CanvasStore.ts` | `Source/Modules/` | The standalone data source (its own JSON file). |
+| `Source/Modules/CanvasBridge.ts` | `Source/Modules/` | The bridge: mapping, modes, allowlist, journal, rollback. |
+| `Source/Modules/CanvasAccess.ts` | `Source/Modules/` | Admin and tester tokens, limits, change log. |
+| `Source/Tools/CanvasTesters.ts` | `Source/Tools/` | Create and manage tester tokens. |
+| `Source/Tools/CanvasBridgeTool.ts` | `Source/Tools/` | Check the mapping, show records, journal, rollback. |
+| `canvas-bridge.example.json` | SPPDPS folder, as `canvas-bridge.json` | A read-only, coins-only starting mapping. |
+| `mock/`, `tests/`, `tools/`, `package.json`, `tsconfig.json` | **stay here** | Mock records and tests for developing the package; `tools/check-upstream.sh`. |
 
 ## Install
 
-1. Copy the four files into your SPPDPS folder at the places shown above. (Create `Source/Routes` and
-   `Source/Tools` if they do not exist.)
-2. Add to SPPDPS's `.env` file:
+Run everything in your SPPDPS folder. Back up first (docs/SECURITY_AND_ROLLBACK.md).
+
+1. **Create the folders.** Upstream SPPDPS has no `Source/Routes` and does not even start without
+   it (`ENOENT: scandir 'Source/Routes'`):
+   ```bash
+   mkdir -p Source/Routes Source/Tools
    ```
+2. **Copy the files** from this package's `Source/` into the same places (table above).
+3. **Create `.env`** (it isn't in the repository) and add:
+   ```bash
+   cp .env.example .env
+   ```
+   ```
+   PORT=8080
    CANVAS_ADMIN_TOKEN=put-a-long-random-text-here
    ```
-   Without this line (and without tester tokens) the admin API stays switched off.
-3. Start SPPDPS as usual:
+   `PORT=8080` because the default port, 80, needs extra privileges on Linux and macOS.
+   Without `CANVAS_ADMIN_TOKEN` (and without tester tokens) the admin API stays off.
+4. **Keep secrets out of git:**
    ```bash
-   npm run dev:watch
+   printf 'canvas-data/\ncanvas-bridge.json\n' >> .gitignore
    ```
-   The log shows `Loaded route CanvasAdmin.ts!`.
-4. In Canvas: **Connection** → *Private server admin API*. Address: your server, e.g.
-   `http://127.0.0.1` (SPPDPS uses port 80 unless `PORT` is set). Token: the same text as in
-   `.env`. Test player ID: `test-player-1` (created automatically).
-   If SPPDPS runs with `ENDPOINT_AUTHENTICATION=Name:value`, enter `Name: value` as
-   **Extra header**.
+5. **Start** SPPDPS as usual (`npm run dev:watch`, or `npm start` for the built version). The log shows
+   `Loaded route CanvasAdmin.ts!` (`.js` when built).
+6. **In Canvas:** Connection → *Private server admin API*. Address `http://127.0.0.1:8080`, token from
+   `.env`. If SPPDPS runs with `ENDPOINT_AUTHENTICATION=Name:value`, enter `Name: value` as
+   **Extra header**: that gate covers `/admin` too.
+
+At this point the data source is **standalone**. Canvas shows "server data: standalone file (the game
+does not see changes)".
+
+### Connecting the bridge (operator)
+
+1. Answer [docs/OPERATOR_QUESTIONS.md](docs/OPERATOR_QUESTIONS.md) and fill in
+   [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md).
+2. Write a `RecordBackend` for your storage (interface in `Source/Modules/CanvasBridge.ts`), e.g.
+   `Source/Modules/MyRecordBackend.ts` exporting `createBackend(options)`.
+3. Copy `canvas-bridge.example.json` to `canvas-bridge.json`. Set `players` to the test account and
+   `fields.resources.coins.path` to the real path. Keep `mode: "read_only"`.
+4. Check it without writing anything:
+   ```bash
+   npx ts-node Source/Tools/CanvasBridgeTool.ts check
+   ```
+5. Add `CANVAS_DATA_SOURCE=bridge` to `.env` and restart. Then follow [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
+
+## Developing and testing this package
+
+```bash
+npm install
+npm run typecheck    # same strict settings as SPPDPS
+npm test             # bridge and route tests on mock records (no server, no network)
+tools/check-upstream.sh [path/to/SPPDPS]   # install into a real SPPDPS checkout and probe it on 127.0.0.1
+```
+
+The mock records (`mock/`) are invented, and deliberately unlike Canvas's own format. They are
+**not** the SPPDPS format (there is none) or the game's.
 
 ## Tester tokens: limited access for one tester
 
@@ -76,17 +139,8 @@ the server behind HTTPS first: over plain HTTP anyone on the network path can re
 | `CANVAS_TESTERS_FILE` | `canvas-data/testers.json` | Tester tokens (hashes) and their limits. |
 | `CANVAS_CHANGE_LOG` | `canvas-data/changes.log` | Where change requests are logged. |
 | `CANVAS_ADMIN_ALLOW_REMOTE` | `false` | `true` accepts admin requests from other machines. Only do this on a private network or behind HTTPS. |
-| `CANVAS_DATA_FILE` | `canvas-data/world.json` | Where player data is kept. |
+| `CANVAS_DATA_SOURCE` | `standalone` | `standalone`: Canvas's own file (the game does not read it). `bridge`: the server's real player records (docs/BRIDGE_DESIGN.md). |
+| `CANVAS_BRIDGE_CONFIG` | `canvas-bridge.json` | The bridge mapping (bridge only). |
+| `CANVAS_DATA_FILE` | `canvas-data/world.json` | The standalone file (standalone only). |
 | `CANVAS_GAME_VERSION` | `5.4.2` | Reported to Canvas, which warns on a mismatch. |
 
-## Important: connecting this data to the game
-
-SPPDPS has no game routes yet, so **nothing in the game reads this data today**. When game
-routes are written (login, profile, collection, decks, shop, energy), they should load and save
-players through `getPlayerStore()` from `CanvasStore.ts`. Then a change made in Canvas is what
-the game receives. The development rules (`ignore_resource_costs`, `ignore_energy_costs`,
-`allow_any_card_in_decks`) must be checked by those routes too; the admin API only stores them,
-except `allow_any_card_in_decks`, which deck saving already respects.
-
-The card catalogue starts with four placeholder cards. Replace `card_catalog` in the data file
-with your server's real cards (`card_id`, `name`, `rarity`, `theme`, `cost`, `max_level`).

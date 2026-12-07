@@ -1,0 +1,8 @@
+{
+  "_mock": "MOCK RECORD for tests. This account is NOT in the bridge's players list and must never be read or changed.",
+  "account": { "id": "test-player-2", "displayName": "Someone Else", "pvpLevel": 9 },
+  "wallet": { "coins": 777, "cash": 1, "tickets": 0 },
+  "energyState": { "current": 1, "max": 10, "regenSeconds": 3 },
+  "collection": [],
+  "decks": {}
+}

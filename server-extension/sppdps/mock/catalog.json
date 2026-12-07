@@ -1,0 +1,6 @@
+[
+  { "card_id": "c_stan", "name": "Mock Stan", "rarity": "common", "theme": "mock", "cost": 3, "max_level": 7 },
+  { "card_id": "c_kyle", "name": "Mock Kyle", "rarity": "rare", "theme": "mock", "cost": 4, "max_level": 7 },
+  { "card_id": "c_fireball", "name": "Mock Fireball", "rarity": "epic", "theme": "mock", "cost": 2, "max_level": 5 },
+  { "card_id": "c_unowned", "name": "Mock Unowned", "rarity": "legendary", "theme": "mock", "cost": 6, "max_level": 7 }
+]

@@ -1,0 +1,14 @@
+{
+  "bridge_version": 1,
+  "mode": "read_only",
+  "players": ["REPLACE-with-the-test-account-id"],
+  "backend": { "type": "module", "path": "Source/Modules/MyRecordBackend", "options": {} },
+  "catalog_file": "canvas-data/server-catalog.json",
+  "journal_file": "canvas-data/bridge-journal.jsonl",
+  "allow_online_writes": false,
+  "fields": {
+    "resources": {
+      "coins": { "path": "REPLACE.with.the.path.to.coins.in.your.player.record", "writable": false, "min": 0 }
+    }
+  }
+}
