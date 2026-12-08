@@ -4,6 +4,8 @@ __pycache__/
 android/.gradle/
 android/build/
 android/app/build/
+android/gamelink/build/
+android/testgame/build/
 android/local.properties
 *.keystore
 *.jks

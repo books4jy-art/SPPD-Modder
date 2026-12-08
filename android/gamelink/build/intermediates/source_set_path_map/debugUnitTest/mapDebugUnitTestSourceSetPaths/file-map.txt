@@ -1,7 +1,0 @@
-io.github.sppdmodder.gamelink.test.gamelink-test-0 /home/user/sppd-modder/android/gamelink/build/generated/res/resValues/test/debug
-io.github.sppdmodder.gamelink.test.gamelink-mergeDebugUnitTestResources-1 /home/user/sppd-modder/android/gamelink/build/intermediates/incremental/debugUnitTest/mergeDebugUnitTestResources/merged.dir
-io.github.sppdmodder.gamelink.test.gamelink-mergeDebugUnitTestResources-2 /home/user/sppd-modder/android/gamelink/build/intermediates/incremental/debugUnitTest/mergeDebugUnitTestResources/stripped.dir
-io.github.sppdmodder.gamelink.test.gamelink-debugUnitTest-3 /home/user/sppd-modder/android/gamelink/build/intermediates/merged_res/debugUnitTest/mergeDebugUnitTestResources
-io.github.sppdmodder.gamelink.test.gamelink-debug-4 /home/user/sppd-modder/android/gamelink/build/intermediates/packaged_res/debug/packageDebugResources
-io.github.sppdmodder.gamelink.test.gamelink-core-1.6.1-5 /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/res
-io.github.sppdmodder.gamelink.test.gamelink-tracing-1.1.0-6 /root/.gradle/caches/8.14.3/transforms/81f6a0e31ea3c996e16eeb0c7a715bb1/transformed/tracing-1.1.0/res
