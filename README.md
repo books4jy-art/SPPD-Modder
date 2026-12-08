@@ -20,6 +20,8 @@ to the publisher's official services. Background: [docs/ARCHITECTURE.md](docs/AR
 - **Hosts**: browser, Android app, and an optional Android overlay over Phone Destroyer, all
   showing the same pages. [docs/HOST_API.md](docs/HOST_API.md)
 - Research on in-game integration: [docs/INTEGRATION.md](docs/INTEGRATION.md)
+- Game host (launch, link and plugin permissions; proof of concept with our own test game, and what is
+  and isn't possible for Phone Destroyer): [docs/GAME_HOST.md](docs/GAME_HOST.md)
 - Manual test checklist and known limitations: [docs/TESTING.md](docs/TESTING.md)
 
 ## Install

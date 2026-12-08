@@ -147,6 +147,41 @@ function renderPlugins() {
     <table><tr><th>Plugin</th><th>State</th><th>Missing (required: plugin cannot run)</th><th>Missing (optional: feature hidden)</th></tr>${rows}</table>`;
 }
 
+// --- game host -------------------------------------------------------------------------------
+
+let host = null;
+
+function renderHost() {
+  const box = $("host");
+  if (!host) { box.innerHTML = "<h2>Game host</h2><p class='muted'>Not available.</p>"; return; }
+  const c = host.compatibility, s = host.session;
+  const caps = c.capabilities.map(x => `<tr><td><code>${esc(x.name)}</code></td><td>${esc(x.description)}</td>
+      <td class="${x.supported ? "yes" : "no"}">${x.supported ? (x.available ? "available" : "supported, not now") : "unavailable"}</td>
+      <td><span class="ev ${esc(x.evidence)}">${esc(x.evidence.replace("_", " "))}</span></td><td>${esc(x.via)}</td>
+      <td class="muted">${esc(x.reason)}</td></tr>`).join("");
+  const perms = host.plugins.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.state)}</td><td>${p.permissions.map(q =>
+      q.level === "sensitive"
+        ? `<label class="inline"><input type="checkbox" data-grant="${esc(p.id)}" data-perm="${esc(q.permission)}" ${q.granted ? "checked" : ""}> ${esc(q.permission)}</label>`
+        : `<span class="muted">${esc(q.permission)} (automatic)</span>`).join(" · ")}</td></tr>`).join("");
+  const history = (s.history || []).slice(0, 6).map(h => `<div><code>${esc(h.time)}</code> ${esc(h.event)}</div>`).join("");
+  box.innerHTML = `<h2>Game host</h2>
+    <form id="host-select" class="row"><label>Game adapter <select name="adapter">${host.adapters.map(a =>
+      `<option value="${esc(a.id)}" ${a.id === c.adapter ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
+      <button>Use</button><span class="muted">platform: ${esc(c.platform)}</span></form>
+    <p><b>${esc(c.name)}</b> (${esc(c.package)}): ${c.installed_version ? "installed " + esc(c.installed_version) : "not installed here"}.
+      <span class="${c.version_supported ? "yes" : "no"}">${esc(c.text)}</span></p>
+    <div class="row">Session: <b>${esc(s.state)}</b>${s.game ? ` — ${esc(s.game.game_name)} ${esc(s.game.game_version)} (GameLink ${esc(s.game.protocol)})` : ""}
+      ${["launch", "attach", "restart", "close"].map(a => `<button data-host="${a}">${a}</button>`).join("")}</div>
+    ${history}
+    <table><tr><th>Capability</th><th>Purpose</th><th>Status</th><th>Evidence</th><th>Via</th><th>Why</th></tr>${caps}</table>
+    <h3>Plugin permissions</h3>
+    ${perms ? `<table><tr><th>Plugin</th><th>State</th><th>Permissions (sensitive ones need your tick)</th></tr>${perms}</table>` : '<p class="muted">No plugin uses the host API.</p>'}`;
+  $("host-select").onsubmit = act(ev => api("POST", "/api/gamehost/select", { adapter: ev.target.adapter.value }));
+  document.querySelectorAll("[data-host]").forEach(b => b.onclick = act(() => api("POST", "/api/gamehost/" + b.dataset.host, {})));
+  document.querySelectorAll("[data-grant]").forEach(i => i.onchange = act(() =>
+    api("POST", "/api/gamehost/grant", { plugin: i.dataset.grant, permission: i.dataset.perm, granted: i.checked })));
+}
+
 // --- mock environment controls --------------------------------------------------------------
 
 function wallet(rec) {
@@ -244,6 +279,7 @@ async function load() {
     $("banner").textContent = "Canvas is not answering: " + e.message;
     return;
   }
+  try { host = await api("GET", "/api/gamehost"); } catch (e) { host = null; }
   mock = null;
   mockError = "";
   if (diag.mock || (!diag.connected && diag.connection_type === "http_admin")) {
@@ -251,7 +287,7 @@ async function load() {
     catch (e) { mockError = e.message; }
   }
   if (!diag.connected && mock) diag.mock = true;  // token revoked: keep the mock controls usable
-  renderBanner(); renderWhere(); renderBridge(); renderChanges(); renderOps(); renderPlugins(); renderMock();
+  renderHost(); renderBanner(); renderWhere(); renderBridge(); renderChanges(); renderOps(); renderPlugins(); renderMock();
 }
 
 $("btn-refresh").onclick = load;

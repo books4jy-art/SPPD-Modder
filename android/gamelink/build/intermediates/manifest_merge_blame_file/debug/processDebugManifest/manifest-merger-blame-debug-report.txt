@@ -1,0 +1,17 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="io.github.sppdmodder.gamelink" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+6    <!--
+7         Only apps signed with the same key as the game (the host we build) may bind to its
+8         GameLink service. Declared by both the game and the host, so install order does not matter.
+9    -->
+10    <permission
+10-->/home/user/sppd-modder/android/gamelink/src/main/AndroidManifest.xml:5:5-7:47
+11        android:name="io.github.sppdmodder.permission.GAME_LINK"
+11-->/home/user/sppd-modder/android/gamelink/src/main/AndroidManifest.xml:6:9-65
+12        android:protectionLevel="signature" />
+12-->/home/user/sppd-modder/android/gamelink/src/main/AndroidManifest.xml:7:9-44
+13
+14</manifest>

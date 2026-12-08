@@ -47,6 +47,8 @@ android {
 }
 
 dependencies {
+    // GameLink client: talks to games that embed the GameLink SDK (the test game).
+    implementation(project(":gamelink"))
     testImplementation("junit:junit:4.13.2")
     // Robolectric runs the overlay and detection code on the JVM (no emulator needed).
     testImplementation("org.robolectric:robolectric:4.14.1")

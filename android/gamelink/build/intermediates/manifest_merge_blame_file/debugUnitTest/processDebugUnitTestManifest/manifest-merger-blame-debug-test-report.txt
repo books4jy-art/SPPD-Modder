@@ -1,0 +1,93 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="io.github.sppdmodder.gamelink.test" >
+4
+5    <uses-sdk
+5-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:5:5-74
+6        android:minSdkVersion="24"
+6-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:5:15-41
+7        android:targetSdkVersion="24" />
+7-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:5:42-71
+8
+9    <instrumentation
+9-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:11:5-13:84
+10        android:name="android.test.InstrumentationTestRunner"
+10-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:11:22-75
+11        android:label="Tests for io.github.sppdmodder.gamelink.test"
+11-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:13:22-82
+12        android:targetPackage="io.github.sppdmodder.gamelink.test" />
+12-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:12:22-80
+13
+14    <!--
+15         Only apps signed with the same key as the game (the host we build) may bind to its
+16         GameLink service. Declared by both the game and the host, so install order does not matter.
+17    -->
+18    <permission
+18-->[:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:10:5-12:47
+19        android:name="io.github.sppdmodder.permission.GAME_LINK"
+19-->[:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:11:9-65
+20        android:protectionLevel="signature" />
+20-->[:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:12:9-44
+21
+22    <uses-permission android:name="android.permission.REORDER_TASKS" />
+22-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:24:5-72
+22-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:24:22-69
+23
+24    <application android:debuggable="true" >
+24-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:7:5-9:19
+24-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:7:18-43
+25        <uses-library android:name="android.test.runner" />
+25-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:8:9-60
+25-->/home/user/sppd-modder/android/gamelink/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest17609113400341990571.xml:8:23-57
+26
+27        <activity
+27-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:27:9-34:20
+28            android:name="androidx.test.core.app.InstrumentationActivityInvoker$BootstrapActivity"
+28-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:28:13-99
+29            android:exported="true"
+29-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:29:13-36
+30            android:theme="@style/WhiteBackgroundTheme" >
+30-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:30:13-56
+31            <intent-filter android:priority="-100" >
+31-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:31:13-33:29
+31-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:31:28-51
+32                <category android:name="android.intent.category.LAUNCHER" />
+32-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:32:17-77
+32-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:32:27-74
+33            </intent-filter>
+34        </activity>
+35        <activity
+35-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:35:9-42:20
+36            android:name="androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity"
+36-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:36:13-95
+37            android:exported="true"
+37-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:37:13-36
+38            android:theme="@style/WhiteBackgroundTheme" >
+38-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:38:13-56
+39            <intent-filter android:priority="-100" >
+39-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:31:13-33:29
+39-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:31:28-51
+40                <category android:name="android.intent.category.LAUNCHER" />
+40-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:32:17-77
+40-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:32:27-74
+41            </intent-filter>
+42        </activity>
+43        <activity
+43-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:43:9-50:20
+44            android:name="androidx.test.core.app.InstrumentationActivityInvoker$EmptyFloatingActivity"
+44-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:44:13-103
+45            android:exported="true"
+45-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:45:13-36
+46            android:theme="@style/WhiteBackgroundDialogTheme" >
+46-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:46:13-62
+47            <intent-filter android:priority="-100" >
+47-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:31:13-33:29
+47-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:31:28-51
+48                <category android:name="android.intent.category.LAUNCHER" />
+48-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:32:17-77
+48-->[androidx.test:core:1.6.1] /root/.gradle/caches/8.14.3/transforms/6ea013b44c2a28ef9e1322089522c14d/transformed/core-1.6.1/AndroidManifest.xml:32:27-74
+49            </intent-filter>
+50        </activity>
+51    </application>
+52
+53</manifest>

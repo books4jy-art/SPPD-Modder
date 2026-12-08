@@ -137,6 +137,29 @@ class CanvasWebServer:
             self.manager.reconnect()
         return auth.summary()
 
+    def _host_post(self, what: str, body: dict):
+        """The game host: choose the game adapter, launch/close/restart/attach, grant permissions."""
+        from .host.lifecycle import HostError
+        from .host.runtime import HostAccessError
+        m = self.manager
+        host = m.host
+        try:
+            if what == "select":
+                host.select(str(body.get("adapter", "")))
+                with m._lock:
+                    m._evaluate_all()
+            elif what in ("launch", "close", "restart", "attach"):
+                getattr(host.session(), what)()
+                with m._lock:
+                    m._evaluate_all()
+            elif what == "grant":
+                m.set_host_grant(str(body.get("plugin", "")), str(body.get("permission", "")), bool(body.get("granted")))
+            else:
+                return 404, {"error": "not found"}
+        except (HostError, HostAccessError) as exc:
+            raise PluginRequestError(str(exc), status=409)
+        return 200, host.status()
+
     MOCK_ACTIONS = ("client", "bridge", "rollback", "testers", "reset")
 
     def _integration_post(self, what: str, body: dict):
@@ -216,6 +239,8 @@ class CanvasWebServer:
                          "facts": facts.facts()}
         if path == "/api/state":
             return 200, self.state()
+        if path == "/api/gamehost":
+            return 200, self.manager.host.status()
         if path == "/api/integration":
             return 200, diagnostics(self.manager, self.manager.changes)
         if path == "/api/integration/mock/state":
@@ -276,6 +301,8 @@ class CanvasWebServer:
             return 200, {"ok": True}
         if path == "/api/sandbox/action":
             return 200, self._sandbox_action(body)
+        if path.startswith("/api/gamehost/"):
+            return self._host_post(path[len("/api/gamehost/"):], body)
         if path.startswith("/api/integration/"):
             return self._integration_post(path[len("/api/integration/"):], body)
         if path == "/api/sandbox/authority":

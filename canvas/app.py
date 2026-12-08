@@ -16,12 +16,12 @@ from .web import CanvasWebServer
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def build(data_dir: Path = None, plugins_dir: Path = None):
+def build(data_dir: Path = None, plugins_dir: Path = None, host_platform=None):
     data_dir = Path(data_dir or ROOT / "data")
     plugins_dir = Path(plugins_dir or ROOT / "plugins")
     errors = ErrorLog(data_dir / "logs")
     config = ConfigStore(data_dir / "config.json")
-    manager = PluginManager(plugins_dir, data_dir, config, errors)
+    manager = PluginManager(plugins_dir, data_dir, config, errors, host_platform=host_platform)
     manager.start()
     return config, errors, manager
 

@@ -196,6 +196,7 @@ plugins to a server's real records once an operator provides them.
 | `canvas/game/` | Game systems as plain functions over dictionaries. No UI, no network. |
 | Sandbox store + authority | The sandbox "server": an isolated world and a local token authority with the same permissions model as the SPPDPS extension. |
 | Plugins | Declarative panels and actions; reach data only through declared operations. |
+| Game host (`canvas/host/`) | Adapters, lifecycle, plugin permissions and compatibility for a hosted game (`ctx.host`). Only games that ship GameLink expose state; see [GAME_HOST.md](GAME_HOST.md). |
 | Hosts | Show pages or render the JSON; hold no game logic. Android detection, overlay and any future in-game extension are separate pieces. |
 
 Details: [PLUGIN_API.md](PLUGIN_API.md), [HOST_API.md](HOST_API.md), [SANDBOX.md](SANDBOX.md),

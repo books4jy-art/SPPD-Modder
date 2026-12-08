@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from . import FRAMEWORK_VERSION, PLUGIN_API_VERSION, fields, integration, versioning
+from .host import permissions
 from .connectors import ConnectorError, make_connector
 from .plugin_api import ActionError, CanvasPlugin, PluginContext
 
@@ -96,12 +97,25 @@ def validate_manifest(manifest, folder_name: str) -> list:
         value = manifest.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             problems.append(f"'{key}' must be a list of operation names")
+    problems += permissions.check_declared(manifest.get("host_permissions", []))
+    games = manifest.get("games", {})
+    if not isinstance(games, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in games.items()):
+        problems.append("'games' must map game adapter ids to versions, e.g. {\"testgame\": \">=1.0.0\"}")
+    else:
+        for spec in games.values():
+            try:
+                versioning.satisfies("0.0.0", spec)
+            except ValueError as exc:
+                problems.append(f"'games': {exc}")
+    required = manifest.get("requires_host", [])
+    if not isinstance(required, list) or not all(isinstance(v, str) for v in required):
+        problems.append("'requires_host' must be a list of host capabilities")
     problems += fields.check_fields(manifest.get("settings", []), "settings")
     return problems
 
 
 class PluginManager:
-    def __init__(self, plugins_dir: Path, data_dir: Path, config, errors):
+    def __init__(self, plugins_dir: Path, data_dir: Path, config, errors, host_platform=None):
         self.plugins_dir = plugins_dir
         self.data_dir = data_dir
         self.config = config
@@ -118,6 +132,10 @@ class PluginManager:
         self.changes = integration.ChangeTracker()
         # The mock environment's control token (kept in memory only, never saved).
         self.mock_token = ""
+        # The game host (canvas/host): game adapters, sessions and ctx.host for plugins.
+        from .host.platforms import DesktopPlatform
+        from .host.runtime import GameHost
+        self.host = GameHost(self, host_platform or DesktopPlatform())
 
     # Startup and shutdown -------------------------------------------------------------------
 
@@ -134,6 +152,7 @@ class PluginManager:
                     self._stop(record, reason="shutdown")
             if self.connector:
                 self.connector.close()
+            self.host.shutdown()
 
     # Discovery ------------------------------------------------------------------------------
 
@@ -200,6 +219,7 @@ class PluginManager:
                 problems.append(
                     f"made for game version {' or '.join(game_versions)}; Canvas is set to game version {game_version or '(none)'}"
                 )
+        problems += self.host.plugin_problems(m)
         required = m.get("requires_capabilities", [])
         record.missing_capabilities = sorted(set(required) - self.server_capabilities)
         if required and not self.connection_ok:
@@ -514,6 +534,18 @@ class PluginManager:
                 "extra_header_set": bool(conn.get("extra_header")),
             },
         }
+
+    def set_host_grant(self, plugin_id: str, permission: str, granted: bool) -> list:
+        """The user grants or withdraws a sensitive host permission a plugin declared."""
+        from .host import permissions as perms
+        record = self._get(plugin_id)
+        if permission not in (record.manifest.get("host_permissions") or []):
+            raise PluginRequestError(f"{plugin_id} did not ask for '{permission}'", status=400)
+        if perms.PERMISSIONS[permission][0] != "sensitive":
+            raise PluginRequestError(f"'{permission}' is granted automatically when declared", status=400)
+        self.config.set_plugin_grant(plugin_id, permission, granted)
+        self.errors.info(plugin_id, f"host permission {permission} {'granted' if granted else 'withdrawn'}")
+        return perms.describe(record.manifest.get("host_permissions"), self.config.plugin_grants(plugin_id))
 
     def server_call(self, op: str, params: dict, plugin_id: str = ""):
         connector = self.connector

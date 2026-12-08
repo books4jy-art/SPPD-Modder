@@ -1,0 +1,76 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:2:1-22:12
+INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:2:1-22:12
+INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:2:1-22:12
+INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:2:1-22:12
+MERGED from [:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:2:1-14:12
+	package
+		INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:2:11-69
+uses-permission#io.github.sppdmodder.permission.GAME_LINK
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:3:5-81
+	android:name
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:3:22-78
+application
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:5:5-21:19
+INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:5:5-21:19
+	android:extractNativeLibs
+		INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+	android:label
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:5:18-50
+	android:allowBackup
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:5:51-78
+activity#io.github.sppdmodder.testgame.GameActivity
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:6:9-11:20
+	android:launchMode
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:6:72-103
+	android:exported
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:6:48-71
+	android:name
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:6:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:7:13-10:29
+action#android.intent.action.MAIN
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:8:17-69
+	android:name
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:8:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:9:17-77
+	android:name
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:9:27-74
+service#io.github.sppdmodder.testgame.TestGameService
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:13:9-20:19
+	android:exported
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:15:13-36
+	android:permission
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:16:13-75
+	android:name
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:14:13-44
+intent-filter#action:name:io.github.sppdmodder.gamelink.BIND
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:17:13-19:29
+action#io.github.sppdmodder.gamelink.BIND
+ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:18:17-77
+	android:name
+		ADDED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml:18:25-74
+uses-sdk
+INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+MERGED from [:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:5:5-44
+MERGED from [:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:5:5-44
+	android:targetSdkVersion
+		INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/user/sppd-modder/android/testgame/src/main/AndroidManifest.xml
+permission#io.github.sppdmodder.permission.GAME_LINK
+ADDED from [:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:10:5-12:47
+	android:protectionLevel
+		ADDED from [:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:12:9-44
+	android:name
+		ADDED from [:gamelink] /home/user/sppd-modder/android/gamelink/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:11:9-65

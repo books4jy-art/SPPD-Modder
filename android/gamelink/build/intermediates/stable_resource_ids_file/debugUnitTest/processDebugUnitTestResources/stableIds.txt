@@ -1,0 +1,2 @@
+io.github.sppdmodder.gamelink.test:style/WhiteBackgroundTheme = 0x7f010001
+io.github.sppdmodder.gamelink.test:style/WhiteBackgroundDialogTheme = 0x7f010000

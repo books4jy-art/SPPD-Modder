@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.sppdmodder.testgame"
+    android:versionCode="1"
+    android:versionName="1.0.0" >
+
+    <uses-sdk
+        android:minSdkVersion="24"
+        android:targetSdkVersion="35" />
+
+    <uses-permission android:name="io.github.sppdmodder.permission.GAME_LINK" />
+    <!--
+         Only apps signed with the same key as the game (the host we build) may bind to its
+         GameLink service. Declared by both the game and the host, so install order does not matter.
+    -->
+    <permission
+        android:name="io.github.sppdmodder.permission.GAME_LINK"
+        android:protectionLevel="signature" />
+
+    <application
+        android:allowBackup="false"
+        android:debuggable="true"
+        android:extractNativeLibs="false"
+        android:label="@string/app_name" >
+        <activity
+            android:name="io.github.sppdmodder.testgame.GameActivity"
+            android:exported="true"
+            android:launchMode="singleTask" >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The game chooses to offer GameLink. Only apps signed with the same key may bind. -->
+        <service
+            android:name="io.github.sppdmodder.testgame.TestGameService"
+            android:exported="true"
+            android:permission="io.github.sppdmodder.permission.GAME_LINK" >
+            <intent-filter>
+                <action android:name="io.github.sppdmodder.gamelink.BIND" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>

@@ -127,3 +127,26 @@ class ConfigStore:
         with self._lock:
             self.data["plugins"].setdefault(plugin_id, {"enabled": False, "settings": {}})["settings"] = dict(settings)
             self.save()
+
+    # Game host ------------------------------------------------------------------------------
+
+    def host(self) -> dict:
+        with self._lock:
+            return copy.deepcopy(self.data.get("host") or {"adapter": "sppd"})
+
+    def set_host_adapter(self, adapter_id: str):
+        with self._lock:
+            self.data.setdefault("host", {})["adapter"] = str(adapter_id)
+            self.save()
+
+    def plugin_grants(self, plugin_id: str) -> list:
+        with self._lock:
+            return list((self.data["plugins"].get(plugin_id) or {}).get("host_grants", []))
+
+    def set_plugin_grant(self, plugin_id: str, permission: str, granted: bool):
+        with self._lock:
+            entry = self.data["plugins"].setdefault(plugin_id, {"enabled": False, "settings": {}})
+            grants = set(entry.get("host_grants", []))
+            (grants.add if granted else grants.discard)(permission)
+            entry["host_grants"] = sorted(grants)
+            self.save()

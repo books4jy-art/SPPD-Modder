@@ -1,0 +1,8 @@
+io.github.sppdmodder.testgame-debug-0 /home/user/sppd-modder/android/gamelink/build/intermediates/packaged_res/debug/packageDebugResources
+io.github.sppdmodder.testgame-pngs-1 /home/user/sppd-modder/android/testgame/build/generated/res/pngs/debug
+io.github.sppdmodder.testgame-resValues-2 /home/user/sppd-modder/android/testgame/build/generated/res/resValues/debug
+io.github.sppdmodder.testgame-packageDebugResources-3 /home/user/sppd-modder/android/testgame/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+io.github.sppdmodder.testgame-packageDebugResources-4 /home/user/sppd-modder/android/testgame/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+io.github.sppdmodder.testgame-debug-5 /home/user/sppd-modder/android/testgame/build/intermediates/merged_res/debug/mergeDebugResources
+io.github.sppdmodder.testgame-debug-6 /home/user/sppd-modder/android/testgame/src/debug/res
+io.github.sppdmodder.testgame-main-7 /home/user/sppd-modder/android/testgame/src/main/res

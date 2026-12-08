@@ -115,6 +115,9 @@ class PluginContext:
         self.storage = PluginStorage(Path(data_dir) / "storage.json")  # the plugin's own saved state
         declared = set(manifest.get("requires_capabilities", [])) | set(manifest.get("optional_capabilities", []))
         self.server = ServerAccess(manager, plugin_id, declared)
+        from .host.runtime import HostAccess
+        # The hosted game (docs/GAME_HOST.md): permission-checked, adapter-independent.
+        self.host = HostAccess(manager.host, plugin_id, manifest)
         self._errors = manager.errors
         self._config = manager.config
 

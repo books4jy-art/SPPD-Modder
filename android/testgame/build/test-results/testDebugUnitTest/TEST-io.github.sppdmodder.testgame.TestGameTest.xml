@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.sppdmodder.testgame.TestGameTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T05:10:45.745Z" hostname="vm" time="1.955">
+  <properties/>
+  <testcase name="onlyDeclaredValuesCanBeSetWithinLimits" classname="io.github.sppdmodder.testgame.TestGameTest" time="1.867"/>
+  <testcase name="clientTalksToTheExportedServiceOverBinder" classname="io.github.sppdmodder.testgame.TestGameTest" time="0.057"/>
+  <testcase name="rulesMatchTheDesktopTwin" classname="io.github.sppdmodder.testgame.TestGameTest" time="0.03"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

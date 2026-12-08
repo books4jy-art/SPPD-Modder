@@ -38,7 +38,8 @@ public final class CanvasRuntime {
         if (!Python.isStarted()) Python.start(new AndroidPlatform(app));
         accessKey = newKey();
         PyObject boot = Python.getInstance().getModule("sppd_modder_boot");
-        port = boot.callAttr("start", appDir.getAbsolutePath(), dataDir.getAbsolutePath(), accessKey).toInt();
+        port = boot.callAttr("start", appDir.getAbsolutePath(), dataDir.getAbsolutePath(), accessKey,
+                new GameHostBridge(app)).toInt();
     }
 
     public static synchronized boolean isStarted() {

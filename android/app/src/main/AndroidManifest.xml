@@ -16,9 +16,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Lets the app check that Phone Destroyer is installed and open it. -->
+    <!-- Game host: bind to the GameLink service of games that offer it (signature permission:
+         only games signed with our key, i.e. the SPPD Modder Test Game). -->
+    <uses-permission android:name="io.github.sppdmodder.permission.GAME_LINK" />
+
+    <!-- Lets the app check that these games are installed and open them. -->
     <queries>
         <package android:name="com.ubisoft.dragonfire" />
+        <package android:name="io.github.sppdmodder.testgame" />
     </queries>
 
     <application
