@@ -104,8 +104,7 @@ def serve(key: str, build="2.1.0", wire="2", stall=False, port=0):
             send(f"WELCOME\torchard-wire/{wire}\t{nonce}")
             f = (self.rfile.readline().decode("utf-8").rstrip("\n")).split("\t")
             if f[0] != "AUTH" or len(f) < 2 or not secrets.compare_digest(f[1], sign(key, nonce)):
-                if f[0] == "AUTH":
-                    send("DENY\twrong key: only the app that started this game can connect")
+                send("DENY\twrong key: only the app that started this game can connect")
                 return
             send(f"READY\t{manifest}")
 

@@ -42,6 +42,12 @@ A breaking change raises `api_version`; plugins declaring an older version are t
 | `requires_capabilities` | no | Operations the plugin cannot work without. |
 | `optional_capabilities` | no | Operations it uses when present (`ctx.server.has(op)`). |
 | `settings` | no | List of fields (see *Fields*). Values persist in `data/config.json`. |
+| `host_permissions` | no | Game host permissions (`game.info`, `game.state.read`, `game.events`, `game.state.write`, `game.actions`, `game.lifecycle`). See GAME_HOST.md. |
+| `requires_host` | no | Host capabilities the plugin cannot work without, e.g. `["game.state.read"]`. |
+| `games` | no | Pin to specific game adapters and versions, e.g. `{"testgame": ">=1.0.0"}`. Leave it out to work with any game offering `requires_host`. |
+| `isolation` | no | `"process"`: always run in its own worker process (desktop). Default `"any"`. |
+| `limits` | no | Lower the worker limits: `memory_mb`, `cpu_seconds`, `call_seconds`, `file_mb`, `open_files`, `ctx_calls_per_call`, `max_reply_kb`. |
+| `network` | no | `"host:port"` addresses a process-isolated plugin may connect to directly. Server access goes through `ctx.server` and needs no entry. |
 
 ## The plugin class
 

@@ -67,12 +67,21 @@ public class OrchardActivity extends Activity implements Orchard.Listener {
             return;
         }
         if (server != null) server.stop();
-        server = new WireServer(this, key, BuildConfigVersion.NAME);
+        server = new WireServer(this, key, installedVersion());
         try {
             server.start();
             wire.setText("Orchard Wire on");
         } catch (java.io.IOException e) {
             wire.setText("Orchard Wire could not start: " + e.getMessage());
+        }
+    }
+
+    /** The version the game reports: its own installed versionName. */
+    String installedVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "0.0.0";
         }
     }
 

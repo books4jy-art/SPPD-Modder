@@ -86,11 +86,10 @@ GameHost  (canvas/host/runtime.py)  ── permissions.py (normal / sensitive, u
 
   A plugin whose `games` doesn't match the selected adapter or installed version, or whose `requires_host`
   capability is unavailable, is marked **incompatible** with the reason shown. It is never half-loaded.
-- **Isolation.** Plugins run inside the Canvas process. They are isolated at the API level: a plugin can
-  only reach the game through `ctx.host`, and only what it declared and you granted. A plugin that raises
-  an error is put in the `error` state, and the host and other plugins keep running. OS-level isolation
-  (running each plugin in an Android `isolatedProcess` service with no permissions) is possible later.
-  It would cost an IPC hop per call and is not part of this proof of concept.
+- **Isolation.** A plugin can only reach the game through `ctx.host`, and only what it declared and you
+  granted. A plugin that raises an error is put in the `error` state, and the host and other plugins keep
+  running. On a computer each plugin can also run in **its own process**, with limits and a file and
+  network policy (section 8). On Android plugins still run inside the app's process.
 - **Host API (`ctx.host`).** `can(perm)`, `info()`, `capabilities()`, `state(keys)`, `set_state(key, value)`,
   `run(action, args)`, `events(since)`, `launch()`, `close()`, `restart()`. Each call checks, in order:
   declared in the manifest, granted by the user (sensitive permissions only), capability supported by the
@@ -165,11 +164,10 @@ through the integration. For Orchard that means a new HMAC login.
 - **Orchard's key lives in host memory.** If SPPD Modder's process restarts, it has a new key and
   cannot log in to an Orchard game it started earlier. The game must be relaunched from the host.
   GameLink has no such limit.
-- **Isolation is API-level only.** Plugins run in the host process. See section 3.
-- **The Android Orchard transport is only partly tested.** Its frame logic, HMAC login and peer
-  checks have unit tests. The socket itself is exercised end-to-end only on the desktop, where the
-  same protocol runs over TCP. Robolectric does not run real `LocalSocket` connections, so the
-  Android socket path still needs a device test.
+- **Process isolation is desktop-only and opt-in.** See section 8. On Android, plugins still run in
+  the app's process with API-level isolation only.
+- **Neither Android transport has run on a device yet.** Device tests are written and compile;
+  see section 9 and `docs/DEVICE_TESTING.md`.
 - **None of this applies to Phone Destroyer.** It has no integration, so it gets neither GameLink
   nor Orchard Wire. It stays limited to the matrix below.
 
@@ -224,3 +222,159 @@ private-server operator (server records). The host does not try to work around t
 - `android/orchard` → `OrchardTest` covers the rules, the HMAC login, frames and pushed events, and
   peer trust.
 - `android/app` → `GameHostBridgeTest` covers launch extras and the wire peer check, as well as version lookup, launch, and usage access (unknown vs known).
+- `tests/test_game_host_resilience.py` covers both games at once (killing one leaves the other),
+  credentials that are not interchangeable, and malformed messages in both directions for both
+  protocols.
+- `tests/test_plugin_isolation.py` covers process isolation (section 8).
+- `android/app/src/androidTest` → `GameHostDeviceTest` is the device test (section 9). **It has not
+  been run.**
+
+## 8. Plugin runtime isolation
+
+### Options considered
+
+| Option | What it isolates | Cost / blocker | Decision |
+|---|---|---|---|
+| In-process, API permissions (before) | What a plugin can *ask the host* for | A crash, hang, memory leak or `open()` in a plugin affects the whole app | Kept as the default and the Android mode |
+| **Worker process per plugin** (Python subprocess) | Crashes, hangs, memory, CPU, environment, the host's memory and tokens | Process start (~50–100 ms), one IPC round trip per ctx call | **Implemented (desktop)** |
+| Worker + OS sandbox (Linux namespaces / Landlock / seccomp, e.g. bubblewrap; macOS `sandbox-exec`; Windows AppContainer) | Files, network and syscalls enforced by the kernel | Platform-specific, often needs extra tools or privileges | Recommended next step; not built |
+| Android `android:process=":plugins"` service | Crashes and memory, away from the UI | Needs a second Chaquopy runtime in that process; not tried | Design option |
+| Android `isolatedProcess` service | No permissions, no app files, no network: the strongest Android sandbox | Chaquopy unpacks and reads Python from app storage, which an isolated process cannot read; would need packaging work. **Unverified** | Design option |
+| WebAssembly / restricted interpreter | Everything | Plugins would no longer be ordinary Python; existing plugins break | Rejected (breaks the plugin API) |
+
+### What is implemented (`canvas/isolation/`)
+
+Process isolation is **opt-in**:
+- globally: config `runtime.isolation = "process"`, or the environment variable
+  `CANVAS_PLUGIN_ISOLATION=process`;
+- per plugin: `"isolation": "process"` in `plugin.json`. A plugin can ask for *more* isolation, never
+  less.
+
+Where a second Python process cannot run (Android/Chaquopy), the plugin runs in-process. The plugin's
+`runtime` status and the error log say so.
+
+- **Same plugin API.** The worker loads the plugin's ordinary `CanvasPlugin` class. Its `ctx` is a
+  proxy: `ctx.server`, `ctx.host`, `ctx.storage`, `ctx.log`/`warn` calls go back to the host and run
+  against the host's real `PluginContext`. All the permission checks (declared server operations,
+  host permissions, your grants) therefore stay in the host, and errors keep their types
+  (`HostAccessError` with its code, `ActionError`, `ConnectorError`, `MissingCapability`). Only an
+  allow-list of ctx members is reachable. Every bundled plugin, and the whole test suite, passes in
+  both modes.
+- **Explicit host and network access.** The worker holds no server token and no host objects. It
+  reaches the server and the game only through `ctx`. Direct network connections are refused unless
+  the manifest lists the address, e.g. `"network": ["127.0.0.1:9000"]`.
+- **Restricted files.** Write access is limited to the plugin's own data folder. Read access is
+  limited to the plugin's folder, its data folder, and the Python and Canvas code it needs. The
+  host's `config.json` (which holds the connection token), other plugins' data, and the rest of the
+  disk are refused.
+- **No new processes, signals or native code.** `subprocess`, `os.fork`/`exec`/`system`, `os.kill`,
+  `ctypes` and `resource` are refused.
+- **Clean environment.** The worker starts with an empty environment (`python -I`), so host
+  environment variables such as tokens and paths are not inherited.
+- **Limits.** These are per plugin; a manifest may lower them, never raise them. The defaults:
+
+  | Limit | Default |
+  |---|---|
+  | Memory (`RLIMIT_AS`) | 512 MB |
+  | CPU time (`RLIMIT_CPU`) | 120 s |
+  | File size | 16 MB |
+  | Open files | 64 |
+  | No core dumps | — |
+  | Time per call | 10 s |
+  | ctx calls per call | 1000 |
+  | Reply size | 1 MB |
+
+- **Startup and shutdown.**
+  - Startup: init, then `on_enable`. A failure in either kills the worker and marks the plugin
+    `error`, as before.
+  - Shutdown: `on_disable`, then an exit message, a 2 s wait, then kill.
+  - Plugin `print()` output goes to `data/plugins/<id>/worker.log`, never into the protocol.
+- **Crash recovery.**
+  - A worker that crashes, hangs past its time limit, runs out of memory or CPU, or sends an
+    oversized reply is killed.
+  - The call fails with a plain message and other plugins are untouched.
+  - The plugin restarts on its next use, running `on_enable` again; its storage is kept.
+  - Three crashes within five minutes switch it to `error`. Switching it on again starts fresh.
+  - The call that crashed is **not** retried automatically, because it may have had side effects.
+
+### Security considerations
+
+- **The worker boundary is real for crashes and resources:** memory, CPU, a time limit, separate
+  memory, and no tokens in the worker. It is **not** a hard boundary for files, network and
+  syscalls. Those are enforced by a Python audit hook (PEP 578), which CPython documents as *not* a
+  sandbox: code in the same interpreter can work around it. It stops mistakes and casual misuse.
+  A deliberately hostile plugin needs the OS sandbox layer from the table above. Until then, **only
+  install plugins you trust.**
+- **Root.** If SPPD Modder runs as root, a plugin could raise its own kernel limits again. Don't run
+  it as root.
+- **Not on Windows.** There are no `resource` limits (the time limit and audit hook still apply).
+- **Not on Android.** None of section 8 applies. Plugins share the app's process, files and
+  permissions, so the API permission checks are the only barrier.
+- **Untrusted plugins should be denied `game.lifecycle` and `game.state.write`,** whatever the
+  runtime: those grants act on the game, not the plugin's own process.
+
+## 9. Android device validation
+
+**Status: written, compiled, not run.** This environment has no Android device, emulator or hardware
+virtualization, so none of the device tests have been executed. Nothing here should be read as
+verified on a phone.
+
+- **Instrumentation tests: `GameHostDeviceTest`.** These are 12 tests run from inside SPPD Modder
+  against both installed test games. They cover:
+  - install and version;
+  - launch through the host;
+  - GameLink connect, and Orchard HMAC login;
+  - state changes and events;
+  - wrong key and malformed logins;
+  - malformed and unknown requests;
+  - a game started without a key;
+  - background and reopen;
+  - disconnect and reconnect;
+  - a new host connection to running games;
+  - force-stopped games and fresh relaunch;
+  - the two games not interfering with each other.
+
+  `android/run-device-tests.sh` installs everything and runs them. The test APK builds.
+- **Manual checklist** (`docs/DEVICE_TESTING.md`, M1–M17). This covers what instrumentation
+  can't:
+  - the Python host on Android through the Diagnostics page;
+  - killing the host process;
+  - *Don't keep activities*;
+  - an Orchard 3.0.0 build (`-PorchardVersion=3.0.0`);
+  - an APK with a different signing key;
+  - rotation;
+  - the Phone Destroyer capability view.
+
+  Every row is marked *not run*.
+- **What the desktop runs cover in their place.** The same protocols and the same Python host,
+  with both games as separate processes:
+  - crash, hang, dropped connection, reattach;
+  - wrong key and version;
+  - malformed frames;
+  - both games at once.
+
+  They cannot show Android-specific behavior: Binder death notification timing, `LocalSocket`
+  peer credentials, process kills under memory pressure, OEM background limits.
+- **Behavior expected on a device, to confirm there:**
+  - Orchard's server stops when its activity is destroyed. With *Don't keep activities* or a
+    low-memory kill, the host sees `lost` and must relaunch Orchard; GameLink's bound service keeps
+    the test game reachable.
+  - A restarted SPPD Modder cannot reattach to an Orchard game it started earlier, because the key
+    is new.
+
+## 10. Regression results (this milestone)
+
+| Check | Result |
+|---|---|
+| Python suite, default runtime | 153 tests, all pass |
+| Python suite, every plugin forced in-process (`CANVAS_PLUGIN_ISOLATION=inprocess`) | 153 tests, all pass |
+| Python suite, every plugin forced into its own process (`CANVAS_PLUGIN_ISOLATION=process`) | 153 tests, all pass |
+| Both test games through the host (GameLink and Orchard Wire, desktop processes) | Pass (`test_game_host*.py`) |
+| Existing plugins: all 6 bundled plugins enable, draw and run in both runtimes | Pass |
+| Phone Destroyer reported as unsupported for state, write and actions (*needs authorization*), events *unverified*, no close | Pass (`test_game_host.py`) |
+| Sandbox, admin API connector, mock environment, security tests | Pass (in the suites above) |
+| SPPDPS server extension (`npm test`) | 25 tests, all pass |
+| Android unit tests (Robolectric: app, gamelink, testgame, orchard) | 39 tests, all pass |
+| Android builds: app, testgame, orchard, instrumentation APK | All build |
+| Android device tests and manual checklist | **Not run** (no device available) |
+

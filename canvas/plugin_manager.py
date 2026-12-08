@@ -3,6 +3,7 @@ each plugin's failures away from the rest of the application."""
 
 import importlib.util
 import json
+import os
 import re
 import sys
 import threading
@@ -11,6 +12,8 @@ from pathlib import Path
 
 from . import FRAMEWORK_VERSION, PLUGIN_API_VERSION, fields, integration, versioning
 from .host import permissions
+from .isolation import policy as isolation_policy
+from .isolation.runner import IsolatedPlugin, PluginCrashed, available as isolation_available
 from .connectors import ConnectorError, make_connector
 from .plugin_api import ActionError, CanvasPlugin, PluginContext
 
@@ -35,6 +38,7 @@ class PluginRecord:
         self.instance = None
         self.module_name = None
         self.last_error = ""
+        self.runtime = {"mode": "inprocess"}  # how it runs now (see PluginManager._runtime_for)
 
     def to_json(self, wanted: bool, settings: dict) -> dict:
         m = self.manifest
@@ -54,6 +58,7 @@ class PluginRecord:
             "settings_schema": list(m.get("settings", [])),
             "settings": settings,
             "last_error": self.last_error,
+            "runtime": (self.instance.status() if hasattr(self.instance, "status") else dict(self.runtime)),
         }
 
 
@@ -110,6 +115,15 @@ def validate_manifest(manifest, folder_name: str) -> list:
     required = manifest.get("requires_host", [])
     if not isinstance(required, list) or not all(isinstance(v, str) for v in required):
         problems.append("'requires_host' must be a list of host capabilities")
+    if manifest.get("isolation", "any") not in ("any", "process"):
+        problems.append("'isolation' must be \"process\" (always run in its own process) or \"any\"")
+    limits = manifest.get("limits", {})
+    if not isinstance(limits, dict) or not all(k in isolation_policy.DEFAULT_LIMITS and isinstance(v, (int, float))
+                                               and not isinstance(v, bool) and v > 0 for k, v in limits.items()):
+        problems.append("'limits' may only set positive numbers for: " + ", ".join(isolation_policy.DEFAULT_LIMITS))
+    network = manifest.get("network", [])
+    if not isinstance(network, list) or not all(isinstance(v, str) and ":" in v for v in network):
+        problems.append("'network' must be a list of \"host:port\" addresses the plugin may connect to directly")
     problems += fields.check_fields(manifest.get("settings", []), "settings")
     return problems
 
@@ -298,14 +312,21 @@ class PluginManager:
             settings = fields.apply(schema, {}, base=entry["settings"])
         except ValueError:
             settings = fields.defaults(schema)
+        instance = None
         try:
-            cls = self._load_class(record)
             data_dir = self.data_dir / "plugins" / record.id
             data_dir.mkdir(parents=True, exist_ok=True)
             ctx = PluginContext(self, record.id, record.manifest, data_dir, settings)
-            instance = cls(ctx)
+            record.runtime = self._runtime_for(record)
+            if record.runtime["mode"] == "process":
+                instance = IsolatedPlugin(ctx, record.folder, record.manifest.get("limits") or {}, self.errors)
+                instance.start()
+            else:
+                instance = self._load_class(record)(ctx)
             instance.on_enable()
         except Exception as exc:  # a plugin must never take the application down
+            if hasattr(instance, "shutdown"):
+                instance.shutdown()
             record.instance = None
             record.state = ERROR
             record.last_error = f"{type(exc).__name__}: {exc}"
@@ -326,9 +347,35 @@ class PluginManager:
                 instance.on_disable()
             except Exception as exc:
                 self.errors.record(record.id, f"error while stopping ({reason})", exc=exc)
+            if hasattr(instance, "shutdown"):
+                instance.shutdown()
         if record.module_name:
             sys.modules.pop(record.module_name, None)
         self.errors.info(record.id, f"disabled ({reason})")
+
+    def _runtime_for(self, record: PluginRecord) -> dict:
+        """In-process or in its own worker process: the global setting (or CANVAS_PLUGIN_ISOLATION),
+        and "isolation": "process" in a manifest always asks for a process."""
+        wanted = os.environ.get("CANVAS_PLUGIN_ISOLATION") or self.config.plugin_isolation()
+        if record.manifest.get("isolation") == "process":
+            wanted = "process"
+        if wanted != "process":
+            return {"mode": "inprocess"}
+        ok, why = isolation_available()
+        if not ok:
+            self.errors.record(record.id, f"runs in the app's process: process isolation is not available ({why})",
+                               level="warning")
+            return {"mode": "inprocess", "note": f"process isolation unavailable: {why}"}
+        return {"mode": "process"}
+
+    def _crash_check(self, record: PluginRecord, exc: Exception):
+        """After a failed call: a plugin process that crashed too often is switched off."""
+        if isinstance(exc, PluginCrashed) and exc.final and record.state == ENABLED:
+            instance, record.instance = record.instance, None
+            if hasattr(instance, "shutdown"):
+                instance.shutdown()
+            record.state = ERROR
+            record.last_error = str(exc)
 
     def _load_class(self, record: PluginRecord):
         entry = record.folder / record.manifest.get("entry", "plugin.py")
@@ -351,6 +398,7 @@ class PluginManager:
             getattr(record.instance, method)(*args)
         except Exception as exc:
             self.errors.record(record.id, f"error in {method}", exc=exc)
+            self._crash_check(record, exc)
 
     # Settings -------------------------------------------------------------------------------
 
@@ -395,6 +443,7 @@ class PluginManager:
             return actions
         except Exception as exc:
             self.errors.record(plugin_id, "error listing actions", exc=exc)
+            self._crash_check(record, exc)
             return []
 
     def run_action(self, plugin_id: str, action_id: str, params: dict):
@@ -414,6 +463,7 @@ class PluginManager:
             raise PluginRequestError(str(exc))
         except Exception as exc:
             self.errors.record(plugin_id, f"action '{action_id}' crashed: {exc}", exc=exc)
+            self._crash_check(record, exc)
             raise PluginRequestError(f"the action crashed ({type(exc).__name__}: {exc}); see the error log")
 
     def panel(self, plugin_id: str) -> list:
@@ -426,6 +476,7 @@ class PluginManager:
             return [{"type": "notice", "level": "error", "text": f"Server error: {exc}"}]
         except Exception as exc:
             self.errors.record(plugin_id, "error drawing the plugin page", exc=exc)
+            self._crash_check(record, exc)
             return [{"type": "notice", "level": "error", "text": f"The plugin page failed: {exc}"}]
 
     # Server connection ----------------------------------------------------------------------

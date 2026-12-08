@@ -91,6 +91,8 @@ class DesktopPlatform(Platform):
         with self._lock:
             if g.proc and g.proc.poll() is None:
                 return
+            if g.proc and g.proc.stdout and not g.proc.stdout.closed:
+                g.proc.stdout.close()  # the previous, finished run
             g.token = secrets.token_urlsafe(24)
             extras = adapter.integration.launch_extras() if adapter.integration else {}
             env = {**os.environ, "GAMELINK_TOKEN": g.token, "TESTGAME_VERSION": g.version,
@@ -144,13 +146,13 @@ class DesktopPlatform(Platform):
         if g.proc and g.proc.poll() is None:
             g.proc.kill()
             g.proc.wait()
+        if g.proc and g.proc.stdout and not g.proc.stdout.closed:
+            g.proc.stdout.close()
 
     def shutdown(self):
         """Stop every game this platform started (the computer's equivalent of the user closing them)."""
         for gid in self._games:
             self.crash(gid)
-            if self._games[gid].proc and self._games[gid].proc.stdout:
-                self._games[gid].proc.stdout.close()
 
 
 class AndroidLink(Link):

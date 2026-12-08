@@ -11,7 +11,8 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 21
-        versionName = "2.1.0"
+        // Override for device tests of an unsupported version:  -PorchardVersion=3.0.0
+        versionName = (findProperty("orchardVersion") ?: "2.1.0").toString()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

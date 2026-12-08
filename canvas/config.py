@@ -139,6 +139,20 @@ class ConfigStore:
             self.data.setdefault("host", {})["adapter"] = str(adapter_id)
             self.save()
 
+    # Plugin runtime: "inprocess" (default) or "process" (each plugin in its own worker process;
+    # docs/GAME_HOST.md). The CANVAS_PLUGIN_ISOLATION environment variable overrides it.
+
+    def plugin_isolation(self) -> str:
+        with self._lock:
+            return str((self.data.get("runtime") or {}).get("isolation", "inprocess"))
+
+    def set_plugin_isolation(self, mode: str):
+        if mode not in ("inprocess", "process"):
+            raise ValueError("isolation must be 'inprocess' or 'process'")
+        with self._lock:
+            self.data.setdefault("runtime", {})["isolation"] = mode
+            self.save()
+
     def plugin_grants(self, plugin_id: str) -> list:
         with self._lock:
             return list((self.data["plugins"].get(plugin_id) or {}).get("host_grants", []))
