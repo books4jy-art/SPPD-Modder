@@ -1,9 +1,9 @@
 """Where the host runs: Android (the SPPD Modder app) or a computer (development and tests).
 
-A platform starts games and opens GameLink connections. It can only start or reach a game the
-way the operating system allows one app to start another: on Android, a launch intent and a
-bound service that the game itself exports (protected by a signature permission). It cannot
-look inside another app's process.
+A platform starts games and opens the transports their integrations use. It can only start or
+reach a game the way the operating system allows one app to start another: on Android, a launch
+intent, a bound service the game exports (GameLink) or a local socket the game listens on
+(Orchard Wire). It cannot look inside another app's process.
 """
 
 import json
@@ -29,7 +29,12 @@ class Platform:
         raise LinkError(f"{adapter.name} cannot be started here", code="unsupported")
 
     def open_link(self, adapter) -> Link:
+        """GameLink transport."""
         raise LinkError(f"{adapter.name} has no GameLink on this platform", code="unsupported")
+
+    def open_lines(self, adapter):
+        """Line transport (Orchard Wire)."""
+        raise LinkError(f"{adapter.name} has no line connection on this platform", code="unsupported")
 
     def is_running(self, adapter):
         return None  # unknown
@@ -41,67 +46,111 @@ class Platform:
         pass
 
 
+class _DesktopGame:
+    def __init__(self, module, version):
+        self.module, self.version = module, version
+        self.proc = self.port = self.token = None
+        self.env = {}
+
+
 class DesktopPlatform(Platform):
-    """A computer. It can run the desktop test game (canvas/host/testgame_sim.py) as a separate
-    process, which gives the host a real process boundary to manage. Phone Destroyer does not
-    run here."""
+    """A computer. It runs our desktop test games (testgame_sim.py, orchard_sim.py) as separate
+    processes, which gives the host a real process boundary to manage. Phone Destroyer does not
+    run here.
+
+    `env` adds environment variables per game id (tests use it to make a game misbehave)."""
 
     kind = "desktop"
+    GAMES = {"io.github.sppdmodder.testgame": ("testgame", "canvas.host.testgame_sim"),
+             "io.github.sppdmodder.orchard": ("orchard", "canvas.host.orchard_sim")}
 
-    def __init__(self, testgame_version: str = None):
-        self._proc = None
-        self._port = None
-        self._token = None
+    def __init__(self, testgame_version: str = None, orchard_version: str = None, env: dict = None):
         self._lock = threading.Lock()
         self.testgame_version = testgame_version or "1.0.0"
+        self._games = {"testgame": _DesktopGame("canvas.host.testgame_sim", self.testgame_version),
+                       "orchard": _DesktopGame("canvas.host.orchard_sim", orchard_version or "2.1.0")}
+        for gid, extra in (env or {}).items():
+            self._games[gid].env.update(extra)
+
+    def _game(self, adapter):
+        return self._games.get(adapter.id)
+
+    # older attribute, used by tests of the first test game
+    @property
+    def _port(self):
+        return self._games["testgame"].port
 
     def package_version(self, package):
-        return self.testgame_version if package == "io.github.sppdmodder.testgame" else None
+        entry = self.GAMES.get(package)
+        return self._games[entry[0]].version if entry else None
 
     def launch(self, adapter):
-        if adapter.id != "testgame":
+        g = self._game(adapter)
+        if g is None:
             return super().launch(adapter)
         with self._lock:
-            if self._proc and self._proc.poll() is None:
+            if g.proc and g.proc.poll() is None:
                 return
-            self._token = secrets.token_urlsafe(24)
-            env = {**os.environ, "GAMELINK_TOKEN": self._token, "TESTGAME_VERSION": self.testgame_version,
-                   "PYTHONPATH": str(ROOT)}
-            self._proc = subprocess.Popen([sys.executable, "-m", "canvas.host.testgame_sim"], cwd=ROOT, env=env,
-                                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-            line = self._proc.stdout.readline().strip()
+            g.token = secrets.token_urlsafe(24)
+            extras = adapter.integration.launch_extras() if adapter.integration else {}
+            env = {**os.environ, "GAMELINK_TOKEN": g.token, "TESTGAME_VERSION": g.version,
+                   "ORCHARD_VERSION": g.version, "PYTHONPATH": str(ROOT), **extras, **g.env}
+            g.proc = subprocess.Popen([sys.executable, "-m", g.module], cwd=ROOT, env=env,
+                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            line = g.proc.stdout.readline().strip()
             if not line.startswith("PORT "):
-                self._proc.kill()
-                raise LinkError(f"the test game did not start ({line or 'no output'})", code="launch_failed")
-            self._port = int(line.split()[1])
+                g.proc.kill()
+                g.proc.wait()
+                g.proc.stdout.close()
+                raise LinkError(f"{adapter.name} did not start ({line or 'no output'})", code="launch_failed")
+            g.port = int(line.split()[1])
 
     def open_link(self, adapter):
+        g = self._game(adapter)
         if adapter.id != "testgame":
             return super().open_link(adapter)
         if not self.is_running(adapter):
             raise LinkError("the test game is not running")
-        return SocketLink(self._port, self._token)
+        return SocketLink(g.port, g.token)
+
+    def open_lines(self, adapter):
+        from .orchard_wire import SocketLines
+        if adapter.id != "orchard":
+            return super().open_lines(adapter)
+        if not self.is_running(adapter):
+            raise LinkError(f"{adapter.name} is not running")
+        return SocketLines(self._game(adapter).port)
 
     def is_running(self, adapter):
-        if adapter.id != "testgame":
+        g = self._game(adapter)
+        if g is None:
             return None
-        return bool(self._proc and self._proc.poll() is None)
+        return bool(g.proc and g.proc.poll() is None)
 
     def stop(self, adapter, wait: float = 3.0):
-        if adapter.id == "testgame" and self._proc:
+        g = self._game(adapter)
+        if g and g.proc:
             try:
-                self._proc.wait(timeout=wait)
+                g.proc.wait(timeout=wait)
             except subprocess.TimeoutExpired:
-                self._proc.kill()
-                self._proc.wait()
-            if self._proc.stdout:
-                self._proc.stdout.close()
+                g.proc.kill()
+                g.proc.wait()
+            if g.proc.stdout:
+                g.proc.stdout.close()
 
-    def crash(self):
-        """Tests: kill the game process, as Android might."""
-        if self._proc and self._proc.poll() is None:
-            self._proc.kill()
-            self._proc.wait()
+    def crash(self, game_id: str = "testgame"):
+        """Tests: kill a game process, as Android might."""
+        g = self._games[game_id]
+        if g.proc and g.proc.poll() is None:
+            g.proc.kill()
+            g.proc.wait()
+
+    def shutdown(self):
+        """Stop every game this platform started (the computer's equivalent of the user closing them)."""
+        for gid in self._games:
+            self.crash(gid)
+            if self._games[gid].proc and self._games[gid].proc.stdout:
+                self._games[gid].proc.stdout.close()
 
 
 class AndroidLink(Link):
@@ -153,8 +202,22 @@ class AndroidPlatform(Platform):
         return str(v) if v is not None else None
 
     def launch(self, adapter):
-        if not self._bridge.launch(adapter.package):
+        extras = adapter.integration.launch_extras() if adapter.integration else {}
+        if extras:  # handed to the game in its launch intent, which only the game receives
+            ok = self._bridge.launchWithExtras(adapter.package, json.dumps(extras))
+        else:
+            ok = self._bridge.launch(adapter.package)
+        if not ok:
             raise LinkError(f"Android could not start {adapter.name} (is it installed?)", code="launch_failed")
+
+    def open_lines(self, adapter):
+        from .orchard_wire import ANDROID_SOCKET, AndroidLines
+        if adapter.id != "orchard":
+            return super().open_lines(adapter)
+        client = self._bridge.openWire(ANDROID_SOCKET, adapter.package, 3000)
+        if client is None:
+            raise LinkError(f"{adapter.name} is not listening (not running, or not started by SPPD Modder)")
+        return AndroidLines(client)
 
     def open_link(self, adapter):
         if not adapter.uses_gamelink:

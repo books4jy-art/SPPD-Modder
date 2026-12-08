@@ -61,13 +61,17 @@ plugin (plugin.json + plugin.py)
    ▼
 GameHost  (canvas/host/runtime.py)  ── permissions.py (normal / sensitive, user grants)
    │                                 └─ compatibility (adapter versions, plugin "games", requires_host)
-   ├── GameAdapter (adapters.py)     — per game: package, supported versions, capabilities + evidence
+   ├── GameAdapter (adapters.py)     — per game: package, supported versions, capabilities + evidence,
+   │     │                             and its Integration (or none)
+   │     └── Integration (integration.py) → GameConnection: describe / read / write / act / events / close
+   │           ├── GameLinkIntegration   (protocol.py)
+   │           └── OrchardWire           (orchard_wire.py)
    ├── HostSession (lifecycle.py)    — stopped / launching / connected / running / lost; launch, attach,
-   │                                   restart, close, one automatic reconnect
-   └── Platform (platforms.py)
-         ├── DesktopPlatform  — runs the test game as a child process; GameLink over loopback + token
-         └── AndroidPlatform  — GameHostBridge.java: package version, launch intent, usage access,
-                                GameLinkClient (bound Messenger service, signature permission)
+   │                                   disconnect, restart, close, one automatic reconnect
+   └── Platform (platforms.py)       — starts games and opens transports, nothing protocol-specific
+         ├── DesktopPlatform  — runs the desktop test games as child processes (loopback sockets)
+         └── AndroidPlatform  — GameHostBridge.java: package version, launch intent (+ extras), usage
+                                access, GameLinkClient (bound service), WireClient (local socket)
 ```
 
 - **Plugin runtime.** This is the existing PluginManager: it loads, validates, enables, disables and
@@ -100,7 +104,76 @@ GameHost  (canvas/host/runtime.py)  ── permissions.py (normal / sensitive, u
   `state.get`, `state.set`, `action.run`, `events.poll` and `game.close`. The game validates every
   request; the host never assumes a write succeeded without the reply.
 
-## 4. Phone Destroyer capability matrix
+## 4. Two integrations, one host API
+
+To check that plugins depend on the host API and not on GameLink, there is a second fictional game,
+**Pocket Orchard** (`android/orchard`, desktop twin `canvas/host/orchard_sim.py`). It uses **Orchard
+Wire**, an interface designed separately from GameLink. GameLink and the first test game are
+unchanged.
+
+| | GameLink v1 (SPPD Modder Test Game) | Orchard Wire v2 (Pocket Orchard) |
+|---|---|---|
+| Encoding | JSON objects | Tab-separated text frames, JSON only in payloads |
+| Exchange | Request → response, numbered ids, one at a time | Tagged requests, answers in any order, plus unsolicited frames |
+| Android transport | Bound service (Messenger over Binder) | Abstract-namespace `LocalSocket` the game listens on while it runs |
+| Who may connect (Android) | Binder enforces a `signature` permission on the service | No OS permission. The game checks the peer's uid/package and signing key itself; the host also checks who is listening, because anyone can take an abstract socket name |
+| Secret | None beyond the permission (desktop: a token on the first line) | A key the host puts in the **launch intent**; every login proves it with HMAC-SHA256 over a fresh nonce |
+| Discovery | `link.hello`: readable keys, writable keys with ranges, actions, events | `READY` manifest: *features* (`observe`, `command`, `feed`), fields, commands |
+| Read state | `state.get` | `LOOK` |
+| Change state | `state.set` within declared ranges | **Not possible** |
+| Actions | `action.run` | `DO` |
+| Events | Game keeps a log; host polls `events.poll {since}` | Game **pushes** `E` frames; the host keeps the buffer (lost on disconnect) |
+| Close the game | `game.close` | **No quit command**: the host can only disconnect |
+| Started from the home screen | GameLink still works (the service is exported) | No interface: there is no key, so nobody can log in |
+| Version | Protocol 1; game 1.x supported | Wire major 2 (`orchard-wire/3` is refused as incompatible); game 2.x supported |
+
+**What the host core sees.** Each integration turns its protocol into one `GameConnection`
+(`describe`, `read`, `write`, `act`, `events`, `request_close`, `close`, `alive`). `describe()` returns
+the same neutral description for both games (game id, name, version, protocol, readable, writable,
+actions, events, can_close). Lifecycle, permissions, compatibility and `ctx.host` use only that.
+The adapter maps the integration's own vocabulary onto host capabilities. For example, Orchard's
+`feed` feature becomes `game.events`.
+
+**What plugins see.** The same `ctx.host` calls. `Test Game Lab` no longer names a game: it requires
+`game.state.read` and builds its actions from what the game describes, so it runs on both games. On
+Pocket Orchard it shows no "Set a value" action, and `set_state` is refused with code `unsupported`.
+A plugin that *requires* `game.state.write` is enabled for the test game and marked incompatible for
+Pocket Orchard. A plugin that requires `game.events` works with both. Plugins that do not use the
+host are unaffected. A plugin can still pin specific games with `"games"` when it really depends on
+one game's data.
+
+**Lifecycle with each game.** `close()` closes the test game. For Pocket Orchard it only disconnects
+and the game keeps running; `capabilities()["game.close"]` tells a plugin which will happen. The
+host-side `attach` and the automatic reconnect work the same for both: each opens a new connection
+through the integration. For Orchard that means a new HMAC login.
+
+### Remaining architectural limitations
+
+- **Integrations are built into the host.** A new protocol means new Python code in `canvas/host`
+  (and a transport method on each platform). There is no integration-plugin mechanism, and adding
+  one would mean running third-party protocol code inside the host.
+- **The capability vocabulary is fixed.** A game feature with no host capability (for example
+  Orchard's per-command metadata such as `cost`) is not visible to plugins except through
+  `info()["game"]`, which is free-form. Adding a capability changes the host API.
+- **One game session at a time per adapter, and one selected adapter.** Plugins cannot talk to two
+  games at once.
+- **Value types are not described.** `writable` has ranges for numbers only; neither protocol
+  describes strings, lists or units in a way the host checks.
+- **Events differ in durability.** GameLink events survive a host reconnect because the game keeps
+  them. Orchard events pushed while disconnected are lost. The host API hides the transport but
+  not that difference.
+- **Orchard's key lives in host memory.** If SPPD Modder's process restarts, it has a new key and
+  cannot log in to an Orchard game it started earlier. The game must be relaunched from the host.
+  GameLink has no such limit.
+- **Isolation is API-level only.** Plugins run in the host process. See section 3.
+- **The Android Orchard transport is only partly tested.** Its frame logic, HMAC login and peer
+  checks have unit tests. The socket itself is exercised end-to-end only on the desktop, where the
+  same protocol runs over TCP. Robolectric does not run real `LocalSocket` connections, so the
+  Android socket path still needs a device test.
+- **None of this applies to Phone Destroyer.** It has no integration, so it gets neither GameLink
+  nor Orchard Wire. It stays limited to the matrix below.
+
+## 5. Phone Destroyer capability matrix
 
 The `sppd` adapter reports these labels exactly, and the Diagnostics page shows them:
 
@@ -119,7 +192,7 @@ The `sppd` adapter reports these labels exactly, and the Diagnostics page shows 
 "Needs authorization" means the feature would have to come from Ubisoft (a client interface) or from the
 private-server operator (server records). The host does not try to work around that.
 
-## 5. Proof of concept: what you can try
+## 6. Proof of concept: what you can try
 
 - **Computer:** the Diagnostics page (`/integration`) → *Game host*. Pick "SPPD Modder Test Game" and press
   **launch**. The test game starts as a separate process and links with a one-time token. Enable *Test Game
@@ -129,14 +202,25 @@ private-server operator (server records). The host does not try to work around t
 - **Android:** install `testgame-debug.apk` and the SPPD Modder APK, both built from this repository with
   the same debug key, so the signature permission is granted. The host binds to the test game's GameLink
   service over Binder. The test game runs as its own process with its own UI.
+- **Pocket Orchard:** pick it as the adapter and launch it. The Test Game Lab plugin keeps working
+  without changes: it shows Orchard's fields, runs `water`/`harvest`/`plant`/`rest`, and shows
+  pushed events. On Android, install `orchard-debug.apk` (same debug key) and launch it **from SPPD
+  Modder**, which hands it the key.
 - **Phone Destroyer selected:** version, launch and foreground work. Everything else shows as unavailable,
   with the reason from the table above.
 
-## 6. Tests
+## 7. Tests
 
 - `tests/test_game_host.py` covers compatibility for existing plugins, version gating, permission grants,
   undeclared permissions, crash → lost → restart/attach, the link token, and the Android path with a fake
   bridge.
 - `android/gamelink` → `GameLinkTest` covers protocol dispatch.
 - `android/testgame` → `TestGameTest` covers the game rules and a real Binder round trip under Robolectric.
-- `android/app` → `GameHostBridgeTest` covers version lookup, launch, and usage access (unknown vs known).
+- `tests/test_game_host_orchard.py` covers the second integration: one plugin on both games, partial
+  compatibility, version and capability discovery, missing permissions, unavailable capabilities
+  (no write, no close), incompatible game and wire versions, wrong key, a game that stops answering,
+  launch failure, crash, a dropped connection that recovers by itself, a restarted host attaching,
+  and the Android path through a fake bridge.
+- `android/orchard` → `OrchardTest` covers the rules, the HMAC login, frames and pushed events, and
+  peer trust.
+- `android/app` → `GameHostBridgeTest` covers launch extras and the wire peer check, as well as version lookup, launch, and usage access (unknown vs known).

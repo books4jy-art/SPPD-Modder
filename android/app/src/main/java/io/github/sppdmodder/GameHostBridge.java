@@ -15,7 +15,9 @@ import io.github.sppdmodder.gamelink.GameLinkClient;
  * Only ordinary, documented app-to-app mechanisms:
  *  - read another app's version (PackageManager; the package must be listed in <queries>),
  *  - start it with its normal launcher intent,
+ *  - start it with extras for the game itself (e.g. the Orchard Wire key),
  *  - bind to a GameLink service the game itself exports (signature-protected),
+ *  - connect to a local socket the game itself listens on (Orchard Wire), checking who listens,
  *  - ask usage access whether it is in front (only if the user granted usage access).
  * Nothing here can read or change another app's memory, files or screen.
  */
@@ -47,6 +49,36 @@ public final class GameHostBridge {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /** Like launch, with string extras (a JSON object) for the game. Uses an explicit package, so
+     *  only that app receives them. */
+    public boolean launchWithExtras(String pkg, String extrasJson) {
+        Intent intent = context.getPackageManager().getLaunchIntentForPackage(pkg);
+        if (intent == null) return false;
+        try {
+            org.json.JSONObject extras = new org.json.JSONObject(extrasJson);
+            java.util.Iterator<String> keys = extras.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                intent.putExtra(k, extras.getString(k));
+            }
+        } catch (org.json.JSONException e) {
+            return false;
+        }
+        intent.setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** An Orchard Wire line connection, or null. Not on the main thread. */
+    public WireClient openWire(String socketName, String pkg, int timeoutMs) {
+        if (Looper.myLooper() == Looper.getMainLooper()) throw new IllegalStateException("openWire blocks: not on the main thread");
+        return WireClient.connect(context, socketName, pkg);
     }
 
     /** A GameLink connection, or null if the game offers none to this app. Not on the main thread. */

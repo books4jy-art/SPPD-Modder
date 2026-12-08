@@ -68,7 +68,8 @@ class Compatibility(HostTestCase):
         with self.assertRaises(PluginRequestError):
             self.m.enable("test_game_lab")
         self.assertEqual(self.m.records["test_game_lab"].state, INCOMPATIBLE)
-        self.assertIn("made for testgame", " ".join(self.m.records["test_game_lab"].problems))
+        # It names no game; it needs a readable game, which Phone Destroyer is not.
+        self.assertIn("does not offer: game.state.read", " ".join(self.m.records["test_game_lab"].problems))
         self.use_testgame()
         self.m.enable("test_game_lab")
         self.assertEqual(self.m.records["test_game_lab"].state, ENABLED)
@@ -106,7 +107,7 @@ class WrongGameVersion(HostTestCase):
         with self.assertRaises(PluginRequestError):
             self.m.enable("test_game_lab")
         self.assertEqual(self.m.records["test_game_lab"].state, INCOMPATIBLE)
-        self.assertIn("installed is 2.0.0", " ".join(self.m.records["test_game_lab"].problems))
+        self.assertIn("version 2.0.0 is not supported", " ".join(self.m.records["test_game_lab"].problems))
 
 
 class PermissionsAndLifecycle(HostTestCase):

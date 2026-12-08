@@ -5,7 +5,7 @@ use them. Plugins never talk to an adapter directly; they use ctx.host (runtime.
 which checks their permissions first.
 
 Evidence for each capability:
-  documented           part of a documented interface: Android APIs, the GameLink contract a
+  documented           part of a documented interface: Android APIs, an interface that a
                        game embeds, or the admin API of a server whose operator agreed
   unverified           might be possible, nobody has checked; never used until verified
   needs_authorization  only with permission from the rights holder (client) or the server
@@ -15,6 +15,8 @@ Evidence for each capability:
 from dataclasses import asdict, dataclass
 
 from .. import versioning
+from .integration import GameLinkIntegration
+from .orchard_wire import OrchardWire
 
 DOCUMENTED, UNVERIFIED, NEEDS_AUTH = "documented", "unverified", "needs_authorization"
 
@@ -38,7 +40,7 @@ class Capability:
     name: str
     supported: bool        # the adapter can provide it at all (compatibility)
     evidence: str          # documented | unverified | needs_authorization
-    via: str               # gamelink | android | server | none
+    via: str               # the integration's name (gamelink, orchard-wire) | android | desktop | server | none
     reason: str = ""
     available: bool = False  # usable right now (set by the runtime)
 
@@ -51,10 +53,25 @@ class GameAdapter:
     name = ""
     package = ""
     supported_versions = ""   # a versioning spec, e.g. ">=1.0.0, <2.0.0"
-    uses_gamelink = False
+    integration = None        # an integration.Integration, or None when the game offers no interface
 
-    def capabilities(self, platform, hello=None) -> dict:
+    @property
+    def uses_gamelink(self):  # kept for callers written before there was more than one integration
+        return isinstance(self.integration, GameLinkIntegration)
+
+    def capabilities(self, platform, described=None) -> dict:
+        """described: the neutral game description (integration.GameConnection.describe()) while
+        connected, else None (then the adapter reports what the interface can offer)."""
         raise NotImplementedError
+
+    def _platform_caps(self, platform):
+        return {
+            "game.version": Capability("game.version", True, DOCUMENTED, platform.kind, "read from the installed package"),
+            "game.launch": Capability("game.launch", True, DOCUMENTED, platform.kind, "explicit launch intent / process start"),
+            "game.foreground": Capability("game.foreground", platform.kind == "android", DOCUMENTED, platform.kind,
+                                          "Android usage access" if platform.kind == "android"
+                                          else "not tracked on a computer"),
+        }
 
     def version_supported(self, version: str):
         """(ok, text)."""
@@ -75,22 +92,50 @@ class TestGameAdapter(GameAdapter):
     name = "SPPD Modder Test Game"
     package = "io.github.sppdmodder.testgame"
     supported_versions = ">=1.0.0, <2.0.0"
-    uses_gamelink = True
 
-    def capabilities(self, platform, hello=None) -> dict:
+    def __init__(self):
+        self.integration = GameLinkIntegration()
+
+    def capabilities(self, platform, described=None) -> dict:
+        hello = described
         link = "declared by the game through GameLink (link.hello)"
-        caps = {
-            "game.version": Capability("game.version", True, DOCUMENTED, platform.kind, "read from the installed package"),
-            "game.launch": Capability("game.launch", True, DOCUMENTED, platform.kind, "explicit launch intent / process start"),
-            "game.close": Capability("game.close", True, DOCUMENTED, "gamelink", "the game closes itself on request (game.close)"),
-            "game.foreground": Capability("game.foreground", platform.kind == "android", DOCUMENTED, platform.kind,
-                                          "Android usage access" if platform.kind == "android"
-                                          else "not tracked on a computer"),
-        }
+        caps = self._platform_caps(platform)
+        caps["game.close"] = Capability("game.close", True, DOCUMENTED, "gamelink", "the game closes itself on request (game.close)")
         for name, ok in (("game.state.read", True), ("game.state.write", bool(hello and hello.get("writable"))),
                          ("game.actions", bool(hello and hello.get("actions"))), ("game.events", bool(hello and hello.get("events")))):
             supported = ok if hello is not None else True
             caps[name] = Capability(name, supported, DOCUMENTED, "gamelink", link if supported else "the game does not offer it")
+        caps["player.data"] = Capability("player.data", False, DOCUMENTED, "none", "the test game has no server accounts")
+        return caps
+
+
+class OrchardAdapter(GameAdapter):
+    """Pocket Orchard: the second game we wrote, speaking Orchard Wire instead of GameLink.
+    It can be watched, given commands and followed through pushed events, but it has no way
+    to set a value and no quit command, so plugins that need those are incompatible."""
+
+    id = "orchard"
+    name = "Pocket Orchard"
+    package = "io.github.sppdmodder.orchard"
+    supported_versions = ">=2.0.0, <3.0.0"
+
+    def __init__(self, integration=None):
+        self.integration = integration or OrchardWire()
+
+    def capabilities(self, platform, described=None) -> dict:
+        via = self.integration.name
+        features = set(described.get("features") or []) if described is not None else None
+        caps = self._platform_caps(platform)
+        caps["game.close"] = Capability("game.close", False, DOCUMENTED, "none",
+                                        "Orchard Wire has no quit command, and Android does not let one app close another; "
+                                        "the host can only disconnect")
+        caps["game.state.write"] = Capability("game.state.write", False, DOCUMENTED, "none",
+                                              "Orchard Wire has no request that sets a value; the game changes only through its commands")
+        for feature, name in (("observe", "game.state.read"), ("command", "game.actions"), ("feed", "game.events")):
+            ok = features is None or feature in features
+            caps[name] = Capability(name, ok, DOCUMENTED, via,
+                                    f"Orchard Wire feature '{feature}'" + (" (declared in READY)" if features is not None else "")
+                                    if ok else f"the game did not declare the '{feature}' feature")
         caps["player.data"] = Capability("player.data", False, DOCUMENTED, "none", "the test game has no server accounts")
         return caps
 
@@ -112,7 +157,7 @@ class SppdAdapter(GameAdapter):
     def __init__(self, server_capabilities=lambda: set()):
         self._server_capabilities = server_capabilities
 
-    def capabilities(self, platform, hello=None) -> dict:
+    def capabilities(self, platform, described=None) -> dict:
         android = platform.kind == "android"
         server_ops = {op for op in self._server_capabilities() if op.startswith("player.")}
         return {
@@ -139,4 +184,4 @@ class SppdAdapter(GameAdapter):
 
 
 def default_adapters(server_capabilities):
-    return {a.id: a for a in (TestGameAdapter(), SppdAdapter(server_capabilities))}
+    return {a.id: a for a in (TestGameAdapter(), OrchardAdapter(), SppdAdapter(server_capabilities))}

@@ -148,7 +148,7 @@ class CanvasWebServer:
                 host.select(str(body.get("adapter", "")))
                 with m._lock:
                     m._evaluate_all()
-            elif what in ("launch", "close", "restart", "attach"):
+            elif what in ("launch", "close", "restart", "attach", "disconnect"):
                 getattr(host.session(), what)()
                 with m._lock:
                     m._evaluate_all()

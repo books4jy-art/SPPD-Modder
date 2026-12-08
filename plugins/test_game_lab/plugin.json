@@ -1,14 +1,22 @@
 {
   "id": "test_game_lab",
   "name": "Test Game Lab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "SPPD Modder",
-  "description": "Example plugin for the game host: reads and changes the SPPD Modder Test Game through the host API, runs its actions, and launches or closes it. Works only with the test game, which we wrote for this purpose.",
+  "description": "Example plugin for the game host. It uses only the host API (ctx.host), so it works with any hosted game that can be read: the SPPD Modder Test Game (GameLink) or Pocket Orchard (Orchard Wire). What it offers follows the game's capabilities: values to change, actions to run, events to show.",
   "api_version": 1,
   "framework": ">=0.1.0",
   "entry": "plugin.py",
-  "games": {"testgame": ">=1.0.0, <2.0.0"},
-  "requires_host": ["game.state.read"],
-  "host_permissions": ["game.info", "game.state.read", "game.events", "game.state.write", "game.actions", "game.lifecycle"],
+  "requires_host": [
+    "game.state.read"
+  ],
+  "host_permissions": [
+    "game.info",
+    "game.state.read",
+    "game.events",
+    "game.state.write",
+    "game.actions",
+    "game.lifecycle"
+  ],
   "settings": []
 }

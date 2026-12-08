@@ -1,19 +1,26 @@
 """Lifecycle manager: launch, close, restart and reconnect, for one game at a time.
 
+It works through the adapter's integration (integration.py), never a particular protocol.
+
 States:
   stopped       no game session
-  launching     asked the platform to start the game, waiting for its GameLink
-  connected     the link answered link.hello
-  running       the game was started but offers no link (e.g. Phone Destroyer)
-  lost          the link broke (game closed or crashed); the host keeps working
+  launching     asked the platform to start the game, waiting for its integration to answer
+  connected     the integration answered and described the game
+  running       the game was started but offers no integration (e.g. Phone Destroyer)
+  lost          the connection broke (game closed or crashed); the host keeps working
 """
 
 import threading
 import time
 
-from .protocol import LinkError, PROTOCOL_VERSION
+from .integration import FINAL_CODES
+from .protocol import LinkError
 
 STOPPED, LAUNCHING, CONNECTED, RUNNING, LOST = "stopped", "launching", "connected", "running", "lost"
+OPERATIONS = ("read", "write", "act", "events")
+# GameLink method names, still accepted by call() for code written before integrations existed.
+_LEGACY = {"state.get": ("read", lambda p: [p.get("keys")]), "state.set": ("write", lambda p: [p["key"], p["value"]]),
+           "action.run": ("act", lambda p: [p["name"], p.get("args")]), "events.poll": ("events", lambda p: [p.get("since", 0)])}
 
 
 class HostError(Exception):
@@ -27,12 +34,20 @@ class HostSession:
         self.platform = platform
         self.adapter = adapter
         self.state = STOPPED
-        self.link = None
-        self.hello = None
+        self.link = None        # integration.GameConnection
+        self.described = None   # its neutral description of the game
         self.history = []
         self._lock = threading.RLock()
         self._attempts = connect_attempts
         self._delay = retry_delay
+
+    @property
+    def hello(self):  # older name
+        return self.described
+
+    @property
+    def has_integration(self):
+        return self.adapter.integration is not None
 
     def _log(self, what):
         self.history.append({"time": time.strftime("%H:%M:%S"), "state": self.state, "event": what})
@@ -48,25 +63,23 @@ class HostSession:
         last = None
         for i in range(attempts):
             try:
-                link = self.platform.open_link(self.adapter)
-                hello = link.call("link.hello")
-                if not isinstance(hello, dict) or hello.get("protocol") != PROTOCOL_VERSION:
-                    link.close()
-                    raise HostError(f"the game speaks GameLink {hello.get('protocol') if isinstance(hello, dict) else '?'}, "
-                                    f"the host needs version {PROTOCOL_VERSION}", code="incompatible")
-                if hello.get("game_id") != self.adapter.id:
-                    link.close()
-                    raise HostError(f"the game says it is '{hello.get('game_id')}', expected '{self.adapter.id}'",
-                                    code="incompatible")
-                self.link, self.hello = link, hello
-                self._set(CONNECTED, f"linked to {hello.get('game_name')} {hello.get('game_version')}")
-                return
+                conn = self.adapter.integration.connect(self.platform, self.adapter)
             except LinkError as exc:
                 last = exc
-                if exc.code == "unsupported":
-                    break
+                if exc.code in FINAL_CODES:
+                    raise HostError(f"cannot connect to {self.adapter.name}: {exc}", code=exc.code)
                 time.sleep(self._delay * min(i + 1, 5))
-        raise HostError(f"no link to {self.adapter.name}: {last}", code="link_failed")
+                continue
+            described = conn.describe()
+            if described.get("game_id") != self.adapter.id:
+                conn.close()
+                raise HostError(f"the game says it is '{described.get('game_id')}', expected '{self.adapter.id}'",
+                                code="incompatible")
+            self.link, self.described = conn, described
+            self._set(CONNECTED, f"connected to {described.get('game_name')} {described.get('game_version')} "
+                                 f"({described.get('protocol')})")
+            return
+        raise HostError(f"no connection to {self.adapter.name}: {last}", code="link_failed")
 
     def launch(self):
         with self._lock:
@@ -78,8 +91,8 @@ class HostSession:
             except LinkError as exc:
                 self._set(STOPPED, f"launch failed: {exc}")
                 raise HostError(str(exc), code=exc.code)
-            if not self.adapter.uses_gamelink:
-                self._set(RUNNING, "started; this game offers no link, so the host can only watch it from outside")
+            if not self.has_integration:
+                self._set(RUNNING, "started; this game offers no integration, so the host can only watch it from outside")
                 return self.status()
             try:
                 self._connect(self._attempts)
@@ -89,30 +102,48 @@ class HostSession:
             return self.status()
 
     def attach(self):
-        """Reconnect to a game that is already running (after the host restarted, or the link broke)."""
+        """Reconnect to a game that is already running (after the host restarted, or the connection broke)."""
         with self._lock:
-            if not self.adapter.uses_gamelink:
-                raise HostError(f"{self.adapter.name} offers no link to reconnect to", code="unsupported")
+            if not self.has_integration:
+                raise HostError(f"{self.adapter.name} offers no integration to reconnect to", code="unsupported")
             self._drop_link()
-            self._connect(3)
+            try:
+                self._connect(3)
+            except HostError as exc:
+                self._set(LOST, str(exc))
+                raise
+            return self.status()
+
+    def disconnect(self):
+        """Stop talking to the game; it keeps running and can be attached again."""
+        with self._lock:
+            self._drop_link()
+            self._set(STOPPED, "disconnected; the game keeps running")
             return self.status()
 
     def close(self):
+        """Close the game if its integration can ask it to; otherwise only disconnect."""
         with self._lock:
-            if self.link and self.link.alive:
-                try:
-                    self.link.call("game.close")
-                except LinkError:
-                    pass
-            elif self.adapter.uses_gamelink is False and self.state == RUNNING:
-                self._set(STOPPED, "the host stopped watching; Android does not let it close the game")
+            if not self.has_integration:
+                if self.state == RUNNING:
+                    self._set(STOPPED, "the host stopped watching; Android does not let it close the game")
                 return self.status()
+            cap = self.adapter.capabilities(self.platform).get("game.close")
+            can_close = bool(cap and cap.supported)
+            if can_close and self.link and self.link.alive:
+                try:
+                    self.link.request_close()
+                except LinkError:
+                    pass  # the game went away while being asked: that is closed too
+            if not can_close:
+                return self.disconnect()
             self._drop_link()
             self.platform.stop(self.adapter)
             self._set(STOPPED, "closed")
             return self.status()
 
     def restart(self):
+        """Close (or, without a quit command, disconnect) and launch again."""
         with self._lock:
             self.close()
             return self.launch()
@@ -120,12 +151,15 @@ class HostSession:
     def _drop_link(self):
         if self.link:
             self.link.close()
-        self.link, self.hello = None, None
+        self.link, self.described = None, None
 
     # --- calls ---
 
-    def call(self, method, params=None):
-        """One GameLink request. If the link broke, try once to reconnect to a still-running game."""
+    def request(self, op, *args):
+        """One neutral operation (read, write, act, events). If the connection broke, try once to
+        reconnect to a game that is still running."""
+        if op not in OPERATIONS:
+            raise HostError(f"unknown operation '{op}'", code="bad_request")
         with self._lock:
             if self.state not in (CONNECTED, LOST):
                 raise HostError(f"{self.adapter.name} is not connected (state: {self.state}); launch it first",
@@ -142,18 +176,25 @@ class HostSession:
                         self._set(LOST, "reconnect failed")
                         raise
                 try:
-                    return self.link.call(method, params)
+                    return getattr(self.link, op)(*args)
                 except LinkError as exc:
                     if exc.code in ("link_lost", "timeout"):
                         self._drop_link()
-                        self._set(LOST, f"link lost: {exc}")
+                        self._set(LOST, f"connection lost: {exc}")
                         continue
                     raise HostError(str(exc), code=exc.code)
-            raise HostError("the game link is lost", code="link_lost")
+            raise HostError("the connection to the game is lost", code="link_lost")
+
+    def call(self, method, params=None):
+        """GameLink-style call, kept for older code: mapped onto request()."""
+        if method not in _LEGACY:
+            raise HostError(f"unknown method '{method}'", code="bad_request")
+        op, args = _LEGACY[method]
+        return self.request(op, *args(params or {}))
 
     def status(self):
         running = self.platform.is_running(self.adapter)
         if self.state == CONNECTED and self.link is not None and not self.link.alive:
             self._drop_link()
-            self._set(LOST, "the link closed")
-        return {"state": self.state, "running": running, "game": self.hello, "history": list(reversed(self.history[-20:]))}
+            self._set(LOST, "the connection closed")
+        return {"state": self.state, "running": running, "game": self.described, "history": list(reversed(self.history[-20:]))}

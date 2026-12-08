@@ -24,6 +24,7 @@
     <queries>
         <package android:name="com.ubisoft.dragonfire" />
         <package android:name="io.github.sppdmodder.testgame" />
+        <package android:name="io.github.sppdmodder.orchard" />
     </queries>
 
     <application

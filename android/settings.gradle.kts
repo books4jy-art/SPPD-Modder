@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SPPD-Modder"
-include(":app", ":gamelink", ":testgame")
+include(":app", ":gamelink", ":testgame", ":orchard")

@@ -170,8 +170,9 @@ function renderHost() {
       <button>Use</button><span class="muted">platform: ${esc(c.platform)}</span></form>
     <p><b>${esc(c.name)}</b> (${esc(c.package)}): ${c.installed_version ? "installed " + esc(c.installed_version) : "not installed here"}.
       <span class="${c.version_supported ? "yes" : "no"}">${esc(c.text)}</span></p>
-    <div class="row">Session: <b>${esc(s.state)}</b>${s.game ? ` — ${esc(s.game.game_name)} ${esc(s.game.game_version)} (GameLink ${esc(s.game.protocol)})` : ""}
-      ${["launch", "attach", "restart", "close"].map(a => `<button data-host="${a}">${a}</button>`).join("")}</div>
+    <p class="muted">Integration: ${c.integration ? `<b>${esc(c.integration.name)}</b> — ${esc(c.integration.description)}` : "none (the game offers no interface)"}</p>
+    <div class="row">Session: <b>${esc(s.state)}</b>${s.game ? ` — ${esc(s.game.game_name)} ${esc(s.game.game_version)} (${esc(s.game.protocol)})` : ""}
+      ${["launch", "attach", "disconnect", "restart", "close"].map(a => `<button data-host="${a}">${a}</button>`).join("")}</div>
     ${history}
     <table><tr><th>Capability</th><th>Purpose</th><th>Status</th><th>Evidence</th><th>Via</th><th>Why</th></tr>${caps}</table>
     <h3>Plugin permissions</h3>

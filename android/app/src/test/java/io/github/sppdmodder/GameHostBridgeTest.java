@@ -64,4 +64,25 @@ public class GameHostBridgeTest {
         assertEquals(0, bridge.foregroundState("io.github.sppdmodder.testgame"));
         assertThrows(IllegalStateException.class, () -> bridge.openLink("io.github.sppdmodder.testgame", 100));
     }
+
+    @Test
+    public void launchWithExtrasGoesOnlyToThatGame() {
+        install("io.github.sppdmodder.orchard", "2.1.0", true);
+        assertTrue(bridge.launchWithExtras("io.github.sppdmodder.orchard", "{\"ORCHARD_KEY\": \"k0123456789abcdef\"}"));
+        Intent started = shadowOf(app).getNextStartedActivity();
+        assertEquals("io.github.sppdmodder.orchard", started.getPackage());
+        assertEquals("k0123456789abcdef", started.getStringExtra("ORCHARD_KEY"));
+        assertFalse(bridge.launchWithExtras("io.github.sppdmodder.orchard", "not json"));
+        assertFalse(bridge.launchWithExtras("com.ubisoft.dragonfire", "{}"));
+    }
+
+    @Test
+    public void wireNeedsTheExpectedSameSignedListener() {
+        assertFalse(WireClient.peerIs(app, 99999, "io.github.sppdmodder.orchard"));  // unknown uid
+        install("com.example.squatter", "1.0", false);
+        shadowOf(app.getPackageManager()).setPackagesForUid(4242, "com.example.squatter");
+        assertFalse(WireClient.peerIs(app, 4242, "io.github.sppdmodder.orchard"));  // someone else on the name
+        assertThrows(IllegalStateException.class, () -> bridge.openWire("io.github.sppdmodder.orchard.wire",
+                "io.github.sppdmodder.orchard", 100));
+    }
 }

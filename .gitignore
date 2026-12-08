@@ -6,6 +6,7 @@ android/build/
 android/app/build/
 android/gamelink/build/
 android/testgame/build/
+android/orchard/build/
 android/local.properties
 *.keystore
 *.jks

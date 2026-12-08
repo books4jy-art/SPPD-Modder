@@ -64,12 +64,13 @@ class GameHost:
         adapter = adapter or self.adapter
         session = self.session(adapter)
         connected = session.state == CONNECTED
-        caps = adapter.capabilities(self.platform, session.hello if connected else None)
+        caps = adapter.capabilities(self.platform, session.described if connected else None)
+        live = adapter.integration.name if adapter.integration else None
         installed = self.installed_version(adapter) is not None
         for cap in caps.values():
             if not cap.supported:
                 continue
-            if cap.via == "gamelink":
+            if live and cap.via == live:  # provided by the game itself: only while connected
                 cap.available = connected
             elif cap.name == "game.version":
                 cap.available = installed
@@ -88,6 +89,8 @@ class GameHost:
             "adapter": adapter.id, "name": adapter.name, "package": adapter.package, "platform": self.platform.kind,
             "installed_version": version, "supported_versions": adapter.supported_versions,
             "version_supported": ok, "text": text,
+            "integration": ({"name": adapter.integration.name, "description": adapter.integration.description}
+                            if adapter.integration else None),
             "capabilities": [c.to_json() for c in caps.values()],
             "unavailable": [c.to_json() for c in caps.values() if not c.supported],
         }
@@ -100,7 +103,11 @@ class GameHost:
             return []
         adapter = self.adapter
         problems = []
-        if games:
+        if not games:  # a capability-based plugin: any game, as long as the host supports its version
+            version = self.installed_version(adapter)
+            if version is not None and not adapter.version_supported(version)[0]:
+                problems.append(f"the host does not support this game version: {adapter.version_supported(version)[1]}")
+        else:
             if adapter.id not in games:
                 return [f"made for {', '.join(games)}; the host is set to {adapter.id}"]
             version = self.installed_version(adapter)
@@ -164,9 +171,9 @@ class HostAccess:
                 raise HostAccessError(f"{HOST_CAPABILITIES[cap]} is not available right now: "
                                       f"{self._host.adapter.name} is not connected", code="not_connected")
 
-    def _call(self, method, params=None):
+    def _call(self, op, *args):
         try:
-            return self._host.session().call(method, params)
+            return self._host.session().request(op, *args)
         except HostError as exc:
             raise HostAccessError(str(exc), code=exc.code)
 
@@ -176,7 +183,8 @@ class HostAccess:
         self._need("game.info")
         h = self._host
         return {"adapter": h.adapter.id, "name": h.adapter.name, "installed_version": h.installed_version(),
-                "session": h.session().state, "game": h.session().hello}
+                "session": h.session().state, "game": h.session().described,
+                "integration": h.adapter.integration.name if h.adapter.integration else None}
 
     def capabilities(self) -> dict:
         """{capability: {supported, available, evidence, reason}} for the hosted game."""
@@ -187,21 +195,21 @@ class HostAccess:
 
     def state(self, *keys) -> dict:
         self._need("game.state.read")
-        return self._call("state.get", {"keys": list(keys)} if keys else {})
+        return self._call("read", list(keys) if keys else None)
 
     def set_state(self, key: str, value):
         self._need("game.state.write")
-        result = self._call("state.set", {"key": key, "value": value})
+        result = self._call("write", key, value)
         self._host.manager.errors.info(self._plugin, f"host: set {key} = {value!r} in {self._host.adapter.name}")
         return result
 
     def run(self, action: str, **args):
         self._need("game.actions")
-        return self._call("action.run", {"name": action, "args": args})
+        return self._call("act", action, args)
 
     def events(self, since: int = 0) -> dict:
         self._need("game.events")
-        return self._call("events.poll", {"since": int(since)})
+        return self._call("events", int(since))
 
     # --- lifecycle ---
 
@@ -213,8 +221,22 @@ class HostAccess:
             raise HostAccessError(str(exc), code=exc.code)
 
     def close(self) -> dict:
+        """Close the game if its integration can; otherwise disconnect and leave it running
+        (check capabilities()["game.close"] to know which)."""
         self._need("game.lifecycle")
         return self._host.session().close()
+
+    def disconnect(self) -> dict:
+        self._need("game.lifecycle")
+        return self._host.session().disconnect()
+
+    def attach(self) -> dict:
+        """Reconnect to the game if it is still running."""
+        self._need("game.lifecycle")
+        try:
+            return self._host.session().attach()
+        except HostError as exc:
+            raise HostAccessError(str(exc), code=exc.code)
 
     def restart(self) -> dict:
         self._need("game.lifecycle")
